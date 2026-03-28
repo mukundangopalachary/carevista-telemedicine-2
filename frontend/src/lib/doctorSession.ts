@@ -4,6 +4,10 @@ export type DoctorSession = {
   registration_number: string;
   role: string;
   created_at: string;
+  specialty?: string | null;
+  bio?: string | null;
+  location?: string | null;
+  availability_note?: string | null;
 };
 
 const DOCTOR_SESSION_KEY = "carevista:doctor-session";

@@ -14,23 +14,34 @@ import { updateProfile } from "firebase/auth";
 import { Navbar } from "@/components/Navbar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { auth } from "@/lib/firebase";
 
 type Preferences = {
   displayName: string;
   notificationsEnabled: boolean;
 };
 
+type PatientProfile = {
+  uid: string;
+  name: string;
+  email: string;
+  role: string;
+  photo_url: string | null;
+  age: number | null;
+  created_at: string;
+};
+
 const PROFILE_PREFERENCES_KEY = "carevista:profile-preferences";
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
 
 export default function ProfilePage() {
   const router = useRouter();
   const { currentUser, loading, logout } = useAuth();
-  const {
-    availableLanguages,
-    selectedLanguage,
-    setSelectedLanguage,
-  } = useLanguage();
+  const { availableLanguages, selectedLanguage, setSelectedLanguage } =
+    useLanguage();
   const [displayName, setDisplayName] = useState("");
+  const [age, setAge] = useState("");
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [saveState, setSaveState] = useState<{
     type: "idle" | "success" | "error";
@@ -51,25 +62,63 @@ export default function ProfilePage() {
       return;
     }
 
-    setDisplayName(currentUser.displayName || "");
+    let isActive = true;
 
-    const storedPreferences = window.localStorage.getItem(
-      PROFILE_PREFERENCES_KEY
-    );
+    const loadProfile = async () => {
+      setDisplayName(currentUser.displayName || "");
 
-    if (!storedPreferences) {
-      return;
-    }
+      const storedPreferences = window.localStorage.getItem(
+        PROFILE_PREFERENCES_KEY
+      );
 
-    try {
-      const parsedPreferences = JSON.parse(
-        storedPreferences
-      ) as Partial<Preferences>;
+      if (storedPreferences) {
+        try {
+          const parsedPreferences = JSON.parse(
+            storedPreferences
+          ) as Partial<Preferences>;
+          if (isActive) {
+            setNotificationsEnabled(parsedPreferences.notificationsEnabled ?? true);
+          }
+        } catch {
+          window.localStorage.removeItem(PROFILE_PREFERENCES_KEY);
+        }
+      }
 
-      setNotificationsEnabled(parsedPreferences.notificationsEnabled ?? true);
-    } catch {
-      window.localStorage.removeItem(PROFILE_PREFERENCES_KEY);
-    }
+      try {
+        const idToken = await auth.currentUser?.getIdToken();
+
+        if (!idToken) {
+          return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/api/patient/profile`, {
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+        });
+        const data = (await response.json()) as PatientProfile | { detail?: string };
+
+        if (!response.ok || !isActive) {
+          return;
+        }
+
+        const profile = data as PatientProfile;
+        setDisplayName(profile.name || currentUser.displayName || "");
+        setAge(
+          typeof profile.age === "number" && Number.isFinite(profile.age)
+            ? String(profile.age)
+            : ""
+        );
+      } catch {
+        // Keep local defaults when profile hydration fails.
+      }
+    };
+
+    void loadProfile();
+
+    return () => {
+      isActive = false;
+    };
   }, [currentUser]);
 
   const handleLogout = async () => {
@@ -91,10 +140,41 @@ export default function ProfilePage() {
 
     try {
       const trimmedName = displayName.trim();
+      const parsedAge = age.trim() ? Number(age.trim()) : null;
+
+      if (parsedAge !== null && (!Number.isInteger(parsedAge) || parsedAge < 0)) {
+        throw new Error("Age must be a valid whole number.");
+      }
 
       await updateProfile(currentUser, {
         displayName: trimmedName || null,
       });
+
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error("Patient session expired. Sign in again.");
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/patient/profile`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          name: trimmedName || currentUser.displayName || "Patient",
+          age: parsedAge,
+        }),
+      });
+      const data = (await response.json()) as PatientProfile | { detail?: string };
+
+      if (!response.ok) {
+        throw new Error(
+          "detail" in data && data.detail
+            ? data.detail
+            : "Profile settings could not be saved."
+        );
+      }
 
       const preferences: Preferences = {
         displayName: trimmedName,
@@ -110,10 +190,13 @@ export default function ProfilePage() {
         type: "success",
         message: "Profile settings saved.",
       });
-    } catch {
+    } catch (error) {
       setSaveState({
         type: "error",
-        message: "Profile settings could not be saved.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Profile settings could not be saved.",
       });
     }
   };
@@ -164,13 +247,13 @@ export default function ProfilePage() {
                 </div>
               )}
 
-                <div className="space-y-2">
-                  <h2 className="text-2xl font-bold text-foreground">
-                    {displayName.trim() || currentUser.displayName || "Patient"}
-                  </h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {currentUser.email}
-                  </p>
+              <div className="space-y-2">
+                <h2 className="text-2xl font-bold text-foreground">
+                  {displayName.trim() || currentUser.displayName || "Patient"}
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {currentUser.email}
+                </p>
                 <div className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-primary dark:bg-teal-950/40">
                   <ShieldCheck className="h-4 w-4" />
                   Authenticated via Firebase
@@ -192,6 +275,21 @@ export default function ProfilePage() {
                 />
               </label>
 
+              <label className="rounded-2xl border border-gray-100 bg-slate-50 p-5 dark:border-gray-700 dark:bg-slate-900/60">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
+                  Age
+                </p>
+                <input
+                  type="number"
+                  min="0"
+                  max="120"
+                  value={age}
+                  onChange={(event) => setAge(event.target.value)}
+                  placeholder="Enter age"
+                  className="mt-3 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-foreground outline-none transition focus:border-primary dark:border-gray-600 dark:bg-slate-800"
+                />
+              </label>
+
               <div className="rounded-2xl border border-gray-100 bg-slate-50 p-5 dark:border-gray-700 dark:bg-slate-900/60">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
                   Email
@@ -207,15 +305,6 @@ export default function ProfilePage() {
                 </p>
                 <p className="mt-2 text-base font-semibold text-foreground">
                   Patient
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-gray-100 bg-slate-50 p-5 dark:border-gray-700 dark:bg-slate-900/60">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">
-                  UID
-                </p>
-                <p className="mt-2 break-all text-base font-semibold text-foreground">
-                  {currentUser.uid}
                 </p>
               </div>
             </div>

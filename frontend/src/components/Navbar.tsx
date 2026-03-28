@@ -92,6 +92,23 @@ export function Navbar() {
           </button>
         )}
 
+        {currentUser ? (
+          <div className="hidden items-center gap-3 md:flex">
+            <Link
+              href="/consultation"
+              className="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700"
+            >
+              Consultation
+            </Link>
+            <Link
+              href="/assisted-access"
+              className="rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700"
+            >
+              Assisted Access
+            </Link>
+          </div>
+        ) : null}
+
         <div className="relative" ref={languageMenuRef}>
           <button
             type="button"
