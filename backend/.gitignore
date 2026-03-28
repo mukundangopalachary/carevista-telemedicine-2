@@ -1,0 +1,9 @@
+venv/
+.env
+__pycache__/
+*.py[cod]
+*$py.class
+
+
+carevista-71601-firebase-adminsdk-fbsvc-bfa07717a5.json
+backend\carevista-71601-firebase-adminsdk-fbsvc-bfa07717a5.json
