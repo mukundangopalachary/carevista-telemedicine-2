@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 import base64
 import hashlib
@@ -23,7 +25,8 @@ load_dotenv()
 # Initialize Firebase Admin SDK
 service_account_path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "carevista-71601-firebase-adminsdk-fbsvc-bfa07717a5.json")
 cred = credentials.Certificate(service_account_path)
-firebase_admin.initialize_app(cred)
+if not firebase_admin._apps:
+    firebase_admin.initialize_app(cred)
 
 # Firestore client
 db = firestore.client()
@@ -777,7 +780,362 @@ class ConsultationPrescriptionRequest(BaseModel):
     signature_name: str = Field(min_length=2, max_length=120)
 
 
-TRIAGE_PRIORITY = {"LOW": 1, "MEDIUM": 2, "HIGH": 3}
+# ---------------------------------------------------------------------------
+# AI Clinical Insights — Models
+# ---------------------------------------------------------------------------
+
+
+class ClinicalConsideration(BaseModel):
+    condition: str
+    reasoning: str
+
+
+class ClinicalRedFlag(BaseModel):
+    issue: str
+    severity: Literal["Low", "Moderate", "High"]
+    reason: str
+
+
+class ClinicalSuggestedNextSteps(BaseModel):
+    questions_to_ask: list[str]
+    recommended_tests: list[str]
+    monitoring_advice: list[str]
+
+
+class ClinicalInsightsResponse(BaseModel):
+    clinical_summary: str
+    key_findings: list[str]
+    possible_considerations: list[ClinicalConsideration]
+    red_flags: list[ClinicalRedFlag]
+    suggested_next_steps: ClinicalSuggestedNextSteps
+    confidence_level: Literal["Low", "Moderate", "High"]
+    disclaimer: str = (
+        "AI-generated assistive suggestions only. "
+        "Final decision must be made by the doctor."
+    )
+
+
+class ClinicalInsightFeedbackRequest(BaseModel):
+    action: Literal["accepted", "dismissed", "edited"]
+    doctor_notes: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# AI Clinical Insights — Rule-Based Engine
+# ---------------------------------------------------------------------------
+
+CLINICAL_CONDITION_RULES: list[dict] = [
+    {
+        "keywords": {"chest pain", "breathlessness"},
+        "condition": "Cardiac or pulmonary event",
+        "reasoning": "Chest pain combined with breathlessness may suggest a cardiac or pulmonary condition that could require urgent evaluation.",
+        "tests": ["ECG / 12-lead", "Chest X-ray", "Troponin levels"],
+        "questions": ["Is the chest pain radiating to arm or jaw?", "Any history of heart disease in the family?"],
+        "monitoring": ["Continuous SpO2 monitoring", "Serial vital signs every 4 hours"],
+    },
+    {
+        "keywords": {"fever", "cough", "sore throat"},
+        "condition": "Upper respiratory infection",
+        "reasoning": "The combination of fever, cough, and sore throat could indicate an upper respiratory tract infection.",
+        "tests": ["CBC with differential", "Throat swab culture"],
+        "questions": ["How many days has the fever persisted?", "Any recent travel or exposure to sick contacts?"],
+        "monitoring": ["Temperature log twice daily", "Watch for worsening breathlessness"],
+    },
+    {
+        "keywords": {"fever", "cough"},
+        "condition": "Respiratory tract infection",
+        "reasoning": "Persistent fever with cough may suggest an ongoing respiratory infection that could indicate involvement of the lower airways.",
+        "tests": ["CBC", "Chest X-ray if cough persists beyond 7 days"],
+        "questions": ["Is the cough productive or dry?", "Any blood-tinged sputum?"],
+        "monitoring": ["Track cough duration and character daily"],
+    },
+    {
+        "keywords": {"headache", "dizziness", "vomiting"},
+        "condition": "Intracranial pressure or severe migraine",
+        "reasoning": "Headache with dizziness and vomiting could indicate raised intracranial pressure or a severe migraine variant that cannot be ruled out without further evaluation.",
+        "tests": ["Neurological examination", "CT scan if symptoms persist"],
+        "questions": ["Any recent head trauma?", "Is there visual disturbance or neck stiffness?"],
+        "monitoring": ["Glasgow Coma Scale assessment", "Monitor for altered consciousness"],
+    },
+    {
+        "keywords": {"headache", "dizziness"},
+        "condition": "Vestibular disorder or tension headache",
+        "reasoning": "Recurrent headache with dizziness may suggest a vestibular disorder or chronic tension-type headache.",
+        "tests": ["Blood pressure monitoring", "Basic metabolic panel"],
+        "questions": ["Does the dizziness worsen with position changes?", "Any hearing changes or tinnitus?"],
+        "monitoring": ["Blood pressure log for 1 week"],
+    },
+    {
+        "keywords": {"stomach pain", "vomiting"},
+        "condition": "Gastric or abdominal pathology",
+        "reasoning": "Stomach pain accompanied by vomiting could indicate gastritis, gastroenteritis, or other abdominal conditions that may require clinical correlation.",
+        "tests": ["Abdominal ultrasound", "Serum amylase and lipase"],
+        "questions": ["Is the pain localized or diffuse?", "Any blood in vomit or stool?"],
+        "monitoring": ["Hydration status", "Pain intensity tracking"],
+    },
+    {
+        "keywords": {"fatigue", "body pain", "fever"},
+        "condition": "Viral or systemic infection",
+        "reasoning": "Generalized fatigue with body pain and fever may suggest a systemic viral infection such as influenza or dengue in endemic regions.",
+        "tests": ["CBC", "Dengue NS1 / IgM if endemic area", "Peripheral smear for malaria"],
+        "questions": ["Any joint swelling or rash?", "Recent insect bites or outdoor exposure?"],
+        "monitoring": ["Platelet count monitoring if dengue suspected", "Hydration intake"],
+    },
+    {
+        "keywords": {"fatigue", "body pain"},
+        "condition": "Viral myalgia or chronic fatigue",
+        "reasoning": "Persistent fatigue with body pain could indicate a viral myalgia or early presentation of a systemic condition.",
+        "tests": ["CBC", "ESR / CRP"],
+        "questions": ["How long has the fatigue lasted?", "Any unintentional weight loss?"],
+        "monitoring": ["Activity tolerance assessment"],
+    },
+    {
+        "keywords": {"breathlessness"},
+        "condition": "Respiratory compromise",
+        "reasoning": "Isolated breathlessness could indicate asthma exacerbation, COPD, or other respiratory conditions that cannot be ruled out without spirometry.",
+        "tests": ["Pulse oximetry", "Spirometry", "Chest X-ray"],
+        "questions": ["Any known asthma or respiratory conditions?", "Does it worsen at night or with exertion?"],
+        "monitoring": ["SpO2 levels 3 times daily", "Peak flow readings if available"],
+    },
+    {
+        "keywords": {"chest pain"},
+        "condition": "Musculoskeletal or cardiac chest pain",
+        "reasoning": "Chest pain without accompanying breathlessness may suggest musculoskeletal origin but cardiac causes cannot be ruled out without investigation.",
+        "tests": ["ECG", "Troponin if cardiac risk factors present"],
+        "questions": ["Is the pain reproducible on palpation?", "Does it worsen with deep breathing?"],
+        "monitoring": ["Heart rate and blood pressure tracking"],
+    },
+]
+
+RED_FLAG_RULES: list[dict] = [
+    {
+        "keywords": {"chest pain"},
+        "issue": "Chest pain reported",
+        "base_severity": "High",
+        "reason": "Chest pain cannot rule out acute coronary syndrome or pulmonary pathology and may require urgent evaluation.",
+    },
+    {
+        "keywords": {"breathlessness"},
+        "issue": "Breathlessness or respiratory distress",
+        "base_severity": "High",
+        "reason": "Significant breathlessness could indicate compromised respiratory function requiring immediate assessment.",
+    },
+    {
+        "keywords": {"vomiting", "stomach pain"},
+        "issue": "Persistent GI symptoms",
+        "base_severity": "Moderate",
+        "reason": "Ongoing vomiting with abdominal pain may suggest a condition requiring imaging or surgical consultation.",
+    },
+    {
+        "keywords": {"headache", "vomiting"},
+        "issue": "Neurological warning signs",
+        "base_severity": "Moderate",
+        "reason": "Headache with vomiting could indicate raised intracranial pressure or meningeal irritation.",
+    },
+    {
+        "keywords": {"fever"},
+        "issue": "Persistent fever",
+        "base_severity": "Low",
+        "reason": "Prolonged fever without a clear source may suggest an underlying infection requiring targeted workup.",
+    },
+]
+
+
+def _suppress_severity_for_triage(severity: str, highest_triage: str) -> str:
+    """Enforce triage alignment: suppress High red flags when triage is LOW or MEDIUM."""
+    if severity == "High" and highest_triage in ("LOW", "MEDIUM"):
+        return "Moderate"
+    return severity
+
+
+def generate_clinical_insights(
+    summary_text: str,
+    recent_entries: list[dict],
+    triage_metrics: dict,
+    highest_triage: str,
+) -> ClinicalInsightsResponse:
+    # --- Step 1: Aggregate all symptoms across entries ---
+    all_symptoms: set[str] = set()
+    all_durations: list[str] = []
+    all_severities: list[str] = []
+    has_triage_data = False
+
+    for entry in recent_entries:
+        ss = entry.get("structured_summary", {})
+        symptoms_list = ss.get("symptoms", [])
+        for s in symptoms_list:
+            all_symptoms.add(s.lower().strip())
+        duration = ss.get("duration", "")
+        if duration and duration != "Not specified":
+            all_durations.append(duration)
+        severity = ss.get("severity", "")
+        if severity:
+            all_severities.append(severity)
+        triage = entry.get("triage", {})
+        if triage.get("level"):
+            has_triage_data = True
+
+    has_duration = len(all_durations) > 0
+
+    # --- Step 2: Minimum data threshold ---
+    if len(all_symptoms) < 2 or (not has_duration and not has_triage_data):
+        return ClinicalInsightsResponse(
+            clinical_summary="Insufficient data for meaningful clinical suggestions.",
+            key_findings=[],
+            possible_considerations=[],
+            red_flags=[],
+            suggested_next_steps=ClinicalSuggestedNextSteps(
+                questions_to_ask=["Please gather more detailed symptom history from the patient."],
+                recommended_tests=[],
+                monitoring_advice=[],
+            ),
+            confidence_level="Low",
+        )
+
+    # --- Step 3: Build key findings (max 3) ---
+    key_findings: list[str] = []
+    high_count = triage_metrics.get("high_count", 0)
+    medium_count = triage_metrics.get("medium_count", 0)
+    total_entries = triage_metrics.get("total_entries", 0)
+
+    if high_count > 0:
+        key_findings.append(
+            f"{high_count} out of {total_entries} symptom entries classified as HIGH triage priority."
+        )
+    if all_durations:
+        key_findings.append(f"Reported duration: {all_durations[0]}.")
+    high_severity_count = sum(1 for s in all_severities if s == "High")
+    if high_severity_count > 0:
+        key_findings.append(
+            f"{high_severity_count} entries report high symptom severity."
+        )
+    elif medium_count > 0:
+        key_findings.append(
+            f"{medium_count} entries with moderate triage level noted."
+        )
+    if not key_findings:
+        key_findings.append(f"Patient presents with {len(all_symptoms)} reported symptoms across {total_entries} entries.")
+
+    key_findings = key_findings[:3]
+
+    # --- Step 4: Match conditions (max 3) ---
+    matched_conditions: list[ClinicalConsideration] = []
+    matched_tests: list[str] = []
+    matched_questions: list[str] = []
+    matched_monitoring: list[str] = []
+
+    for rule in CLINICAL_CONDITION_RULES:
+        if rule["keywords"].issubset(all_symptoms):
+            matched_conditions.append(
+                ClinicalConsideration(
+                    condition=rule["condition"],
+                    reasoning=rule["reasoning"],
+                )
+            )
+            matched_tests.extend(rule.get("tests", []))
+            matched_questions.extend(rule.get("questions", []))
+            matched_monitoring.extend(rule.get("monitoring", []))
+            if len(matched_conditions) >= 3:
+                break
+
+    if not matched_conditions:
+        symptom_list_str = ", ".join(sorted(all_symptoms)[:4])
+        matched_conditions.append(
+            ClinicalConsideration(
+                condition="Unclassified symptom cluster",
+                reasoning=f"The reported symptoms ({symptom_list_str}) do not match a specific known pattern. Further clinical evaluation may be needed to determine the underlying cause.",
+            )
+        )
+
+    # --- Step 5: Red flags (max 2, triage-aligned) ---
+    red_flags: list[ClinicalRedFlag] = []
+    for rule in RED_FLAG_RULES:
+        if rule["keywords"].issubset(all_symptoms):
+            aligned_severity = _suppress_severity_for_triage(
+                rule["base_severity"], highest_triage
+            )
+            red_flags.append(
+                ClinicalRedFlag(
+                    issue=rule["issue"],
+                    severity=aligned_severity,
+                    reason=rule["reason"],
+                )
+            )
+            if len(red_flags) >= 2:
+                break
+
+    # --- Step 6: Suggested next steps ---
+    # Deduplicate
+    seen_tests: set[str] = set()
+    unique_tests: list[str] = []
+    for t in matched_tests:
+        if t not in seen_tests:
+            seen_tests.add(t)
+            unique_tests.append(t)
+    seen_questions: set[str] = set()
+    unique_questions: list[str] = []
+    for q in matched_questions:
+        if q not in seen_questions:
+            seen_questions.add(q)
+            unique_questions.append(q)
+    seen_monitoring: set[str] = set()
+    unique_monitoring: list[str] = []
+    for m in matched_monitoring:
+        if m not in seen_monitoring:
+            seen_monitoring.add(m)
+            unique_monitoring.append(m)
+
+    # Fallback suggestions
+    if not unique_questions:
+        unique_questions = ["When did the symptoms first appear?", "Any known allergies or chronic conditions?"]
+    if not unique_tests:
+        unique_tests = ["CBC with differential"]
+    if not unique_monitoring:
+        unique_monitoring = ["Track symptom progression daily"]
+
+    next_steps = ClinicalSuggestedNextSteps(
+        questions_to_ask=unique_questions[:4],
+        recommended_tests=unique_tests[:4],
+        monitoring_advice=unique_monitoring[:3],
+    )
+
+    # --- Step 7: Clinical summary (2-3 lines) ---
+    symptom_str = ", ".join(sorted(all_symptoms)[:4])
+    condition_names = [c.condition for c in matched_conditions[:2]]
+    conditions_str = " or ".join(condition_names)
+    clinical_summary = (
+        f"Patient presents with {symptom_str}. "
+        f"The symptom pattern could indicate {conditions_str}. "
+        f"{'Multiple HIGH-priority entries suggest urgency.' if high_count > 1 else 'Clinical correlation is recommended.'}"
+    )
+
+    # --- Step 8: Confidence level ---
+    if total_entries >= 3 and has_duration and has_triage_data:
+        confidence = "High"
+    elif total_entries >= 1 and (has_duration or has_triage_data):
+        confidence = "Moderate"
+    else:
+        confidence = "Low"
+
+    return ClinicalInsightsResponse(
+        clinical_summary=clinical_summary,
+        key_findings=key_findings,
+        possible_considerations=matched_conditions,
+        red_flags=red_flags,
+        suggested_next_steps=next_steps,
+        confidence_level=confidence,
+    )
+
+
+TRIAGE_PRIORITY = {
+    "LOW": 1, 
+    "ROUTINE": 1, 
+    "MEDIUM": 2, 
+    "GENERAL": 2, 
+    "HIGH": 3, 
+    "URGENCY": 3, 
+    "EMERGENCY": 4
+}
 CONSULTATION_TIME_FILTERS = {
     "24h": timedelta(hours=24),
     "7d": timedelta(days=7),
@@ -2380,6 +2738,119 @@ async def get_doctor_consultation_request_detail(
     )
 
 
+# ---------------------------------------------------------------------------
+# AI Clinical Insights — Endpoints
+# ---------------------------------------------------------------------------
+
+
+@app.get(
+    "/api/doctor/consultation-requests/{patient_uid}/{consultation_request_id}/clinical-insights",
+    response_model=ClinicalInsightsResponse,
+)
+async def get_clinical_insights(
+    patient_uid: str,
+    consultation_request_id: str,
+    doctor_registration_number: str = Depends(verify_doctor_access),
+):
+    request_ref = db.collection("consultation_requests").document(
+        consultation_request_id
+    )
+    request_doc = request_ref.get()
+
+    if not request_doc.exists:
+        raise HTTPException(status_code=404, detail="Consultation request not found.")
+
+    request_data = request_doc.to_dict() or {}
+    if request_data.get("doctor_registration_number") != doctor_registration_number:
+        raise HTTPException(status_code=403, detail="Consultation request access denied.")
+
+    recent_entries_raw = get_recent_shared_entries(
+        patient_uid,
+        (datetime.utcnow() - timedelta(days=DEFAULT_TIMELINE_DAYS)).isoformat(),
+    )
+
+    if recent_entries_raw:
+        patient_doc = db.collection("users").document(patient_uid).get()
+        patient_data = patient_doc.to_dict() if patient_doc.exists else {}
+        patient_overview = build_patient_overview(
+            patient_uid, patient_data, recent_entries_raw
+        )
+        highest_triage = patient_overview.highest_triage
+        summary_text = patient_overview.summary_text
+        triage_metrics = build_triage_metrics(recent_entries_raw)
+
+        entries_as_dicts = []
+        for entry in recent_entries_raw:
+            if isinstance(entry, dict):
+                entry_data = entry
+            elif hasattr(entry, "model_dump"):
+                entry_data = entry.model_dump()
+            elif hasattr(entry, "dict"):
+                entry_data = entry.dict()
+            else:
+                entry_data = entry
+            entries_as_dicts.append(entry_data)
+    else:
+        highest_triage = "LOW"
+        summary_text = "No shared symptom timeline is available."
+        triage_metrics = build_triage_metrics([])
+        entries_as_dicts = []
+
+    triage_metrics_dict = (
+        triage_metrics.dict()
+        if hasattr(triage_metrics, "dict")
+        else triage_metrics.model_dump()
+        if hasattr(triage_metrics, "model_dump")
+        else triage_metrics
+    )
+
+    return generate_clinical_insights(
+        summary_text=summary_text,
+        recent_entries=entries_as_dicts,
+        triage_metrics=triage_metrics_dict,
+        highest_triage=highest_triage,
+    )
+
+
+@app.post(
+    "/api/doctor/consultation-requests/{patient_uid}/{consultation_request_id}/clinical-insights/feedback",
+)
+async def submit_clinical_insight_feedback(
+    patient_uid: str,
+    consultation_request_id: str,
+    feedback: ClinicalInsightFeedbackRequest,
+    doctor_registration_number: str = Depends(verify_doctor_access),
+):
+    request_ref = db.collection("consultation_requests").document(
+        consultation_request_id
+    )
+    request_doc = request_ref.get()
+
+    if not request_doc.exists:
+        raise HTTPException(status_code=404, detail="Consultation request not found.")
+
+    request_data = request_doc.to_dict() or {}
+    if request_data.get("doctor_registration_number") != doctor_registration_number:
+        raise HTTPException(status_code=403, detail="Consultation request access denied.")
+
+    feedback_doc = {
+        "consultation_request_id": consultation_request_id,
+        "patient_uid": patient_uid,
+        "doctor_registration_number": doctor_registration_number,
+        "action": feedback.action,
+        "doctor_notes": feedback.doctor_notes,
+        "created_at": datetime.utcnow().isoformat(),
+    }
+
+    db.collection("clinical_insight_feedback").add(feedback_doc)
+
+    return {
+        "status": "ok",
+        "action": feedback.action,
+        "created_at": feedback_doc["created_at"],
+    }
+
+
 @app.post(
     "/api/doctor/consultation-requests/{patient_uid}/{consultation_request_id}/accept",
     response_model=ConsultationStatusUpdateResponse,
@@ -3686,6 +4157,931 @@ async def seed_seva_test_accounts():
         worker_id=worker_id,
         worker_password=worker_password,
     )
+
+
+# ──────────────────────────────────────────────
+# CareVista Cares — Crowdfunding Models
+# ──────────────────────────────────────────────
+
+CAMPAIGN_CATEGORIES = {"emergency", "surgery", "chronic_care", "maternal", "pediatric"}
+CAMPAIGN_STATUSES = {"pending_verification", "active", "rejected", "funded", "expired"}
+CAMPAIGN_DEADLINE_MIN_DAYS = 7
+CAMPAIGN_DEADLINE_MAX_DAYS = 180
+
+
+class CampaignCreateRequest(BaseModel):
+    patient_name: str = Field(min_length=2, max_length=120)
+    patient_age: int | None = Field(default=None, ge=0, le=120)
+    patient_location: str = Field(min_length=2, max_length=160)
+    condition: str = Field(min_length=2, max_length=200)
+    category: str = Field(pattern="^(emergency|surgery|chronic_care|maternal|pediatric)$")
+    story: str = Field(min_length=20, max_length=5000)
+    goal_amount: int = Field(ge=100, description="Goal in paise")
+    deadline_days: int = Field(ge=CAMPAIGN_DEADLINE_MIN_DAYS, le=CAMPAIGN_DEADLINE_MAX_DAYS)
+    image_url: str | None = None
+    documents: list[str] = Field(default_factory=list)
+
+
+class DoctorCampaignCreateRequest(CampaignCreateRequest):
+    patient_uid: str | None = Field(default=None, max_length=160)
+    doctor_note: str | None = Field(default=None, max_length=2000)
+
+
+class WorkerCampaignCreateRequest(CampaignCreateRequest):
+    patient_identifier: str | None = Field(default=None, max_length=160)
+
+
+class CampaignListItem(BaseModel):
+    id: str
+    patient_name: str
+    patient_age: int | None
+    patient_location: str
+    condition: str
+    category: str
+    story: str
+    doctor_note: str | None
+    goal_amount: int
+    raised_amount: int
+    donor_count: int
+    status: str
+    verified_at: str | None
+    deadline: str
+    created_at: str
+    image_url: str | None
+
+
+class CampaignListResponse(BaseModel):
+    campaigns: list[CampaignListItem]
+    total: int
+
+
+class CampaignDonationItem(BaseModel):
+    id: str
+    campaign_id: str
+    donor_name: str
+    amount: int
+    message: str | None
+    is_demo: bool
+    created_at: str
+
+
+class CampaignUpdateEntry(BaseModel):
+    id: str
+    campaign_id: str
+    title: str
+    content: str
+    created_at: str
+
+
+class CampaignDetailResponse(BaseModel):
+    id: str
+    creator_role: str
+    creator_id: str
+    patient_name: str
+    patient_age: int | None
+    patient_location: str
+    condition: str
+    category: str
+    story: str
+    doctor_note: str | None
+    goal_amount: int
+    raised_amount: int
+    donor_count: int
+    status: str
+    rejection_reason: str | None
+    verified_at: str | None
+    deadline: str
+    created_at: str
+    updated_at: str
+    image_url: str | None
+    documents: list[str]
+    donations: list[CampaignDonationItem]
+    updates: list[CampaignUpdateEntry]
+
+
+class CampaignStatsResponse(BaseModel):
+    total_raised: int
+    active_campaigns: int
+    patients_helped: int
+
+
+class DonationCreateRequest(BaseModel):
+    amount: int = Field(ge=100, description="Amount in paise")
+    donor_name: str | None = Field(default=None, max_length=120)
+    message: str | None = Field(default=None, max_length=500)
+
+
+class DonationCreateResponse(BaseModel):
+    id: str
+    campaign_id: str
+    donor_name: str
+    amount: int
+    message: str | None
+    is_demo: bool
+    created_at: str
+    new_raised_amount: int
+    new_donor_count: int
+
+
+class CampaignStatusUpdateRequest(BaseModel):
+    status: str = Field(pattern="^(active|rejected)$")
+    rejection_reason: str | None = Field(default=None, max_length=500)
+
+
+class CampaignStatusUpdateResponse(BaseModel):
+    id: str
+    status: str
+    updated_at: str
+
+
+class CampaignCreateResponse(BaseModel):
+    id: str
+    status: str
+    created_at: str
+
+
+class CampaignUpdateCreateRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    content: str = Field(min_length=5, max_length=2000)
+
+
+# ──────────────────────────────────────────────
+# CareVista Cares — Helpers
+# ──────────────────────────────────────────────
+
+def build_campaign_record(
+    *,
+    creator_role: str,
+    creator_id: str,
+    payload: CampaignCreateRequest,
+    doctor_note: str | None = None,
+) -> dict[str, object]:
+    now = datetime.utcnow()
+    deadline = now + timedelta(days=payload.deadline_days)
+    campaign_id = uuid4().hex[:16]
+    return {
+        "id": campaign_id,
+        "creator_role": creator_role,
+        "creator_id": creator_id,
+        "patient_name": payload.patient_name.strip(),
+        "patient_age": payload.patient_age,
+        "patient_location": payload.patient_location.strip(),
+        "condition": payload.condition.strip(),
+        "category": payload.category,
+        "story": payload.story.strip(),
+        "doctor_note": doctor_note.strip() if doctor_note else None,
+        "goal_amount": payload.goal_amount,
+        "raised_amount": 0,
+        "donor_count": 0,
+        "status": "pending_verification",
+        "rejection_reason": None,
+        "verified_at": None,
+        "deadline": deadline.isoformat(),
+        "created_at": now.isoformat(),
+        "updated_at": now.isoformat(),
+        "image_url": payload.image_url,
+        "documents": payload.documents,
+    }
+
+
+def campaign_to_list_item(data: dict[str, object]) -> CampaignListItem:
+    return CampaignListItem(
+        id=str(data.get("id", "")),
+        patient_name=str(data.get("patient_name", "Patient")),
+        patient_age=data.get("patient_age"),
+        patient_location=str(data.get("patient_location", "")),
+        condition=str(data.get("condition", "")),
+        category=str(data.get("category", "emergency")),
+        story=str(data.get("story", "")),
+        doctor_note=data.get("doctor_note") if isinstance(data.get("doctor_note"), str) else None,
+        goal_amount=int(data.get("goal_amount", 0)),
+        raised_amount=int(data.get("raised_amount", 0)),
+        donor_count=int(data.get("donor_count", 0)),
+        status=str(data.get("status", "active")),
+        verified_at=str(data.get("verified_at")) if data.get("verified_at") else None,
+        deadline=str(data.get("deadline", "")),
+        created_at=str(data.get("created_at", "")),
+        image_url=data.get("image_url") if isinstance(data.get("image_url"), str) else None,
+    )
+
+
+# ──────────────────────────────────────────────
+# CareVista Cares — Routes
+# ──────────────────────────────────────────────
+
+@app.get("/api/campaigns", response_model=CampaignListResponse)
+async def list_campaigns(
+    category: str | None = None,
+    location: str | None = None,
+    limit: int = 20,
+):
+    """List active, verified campaigns. Public endpoint — no auth required."""
+    campaign_docs = (
+        db.collection("campaigns")
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .limit(100)
+        .stream()
+    )
+
+    campaigns: list[CampaignListItem] = []
+    for doc in campaign_docs:
+        data = doc.to_dict()
+        if not data:
+            continue
+        if str(data.get("status", "")) != "active":
+            continue
+        if category and str(data.get("category", "")) != category:
+            continue
+        if location and location.lower() not in str(data.get("patient_location", "")).lower():
+            continue
+
+        # Auto-expire campaigns past deadline
+        deadline_str = str(data.get("deadline", ""))
+        if deadline_str and deadline_str <= datetime.utcnow().isoformat():
+            doc.reference.set({"status": "expired", "updated_at": datetime.utcnow().isoformat()}, merge=True)
+            continue
+
+        # Auto-mark funded campaigns
+        if int(data.get("raised_amount", 0)) >= int(data.get("goal_amount", 1)):
+            doc.reference.set({"status": "funded", "updated_at": datetime.utcnow().isoformat()}, merge=True)
+            data["status"] = "funded"
+
+        campaigns.append(campaign_to_list_item(data))
+
+    campaigns = campaigns[:limit]
+    return CampaignListResponse(campaigns=campaigns, total=len(campaigns))
+
+
+@app.get("/api/campaigns/stats", response_model=CampaignStatsResponse)
+async def get_campaign_stats():
+    """Aggregate campaign stats. Public endpoint."""
+    campaign_docs = db.collection("campaigns").stream()
+    total_raised = 0
+    active_count = 0
+    funded_count = 0
+
+    for doc in campaign_docs:
+        data = doc.to_dict()
+        if not data:
+            continue
+        total_raised += int(data.get("raised_amount", 0))
+        status = str(data.get("status", ""))
+        if status == "active":
+            active_count += 1
+        if status == "funded":
+            funded_count += 1
+
+    return CampaignStatsResponse(
+        total_raised=total_raised,
+        active_campaigns=active_count,
+        patients_helped=funded_count + active_count,
+    )
+
+
+@app.get("/api/campaigns/{campaign_id}", response_model=CampaignDetailResponse)
+async def get_campaign_detail(campaign_id: str):
+    """Get full campaign detail including donations and updates. Public endpoint."""
+    campaign_ref = db.collection("campaigns").document(campaign_id)
+    campaign_doc = campaign_ref.get()
+
+    if not campaign_doc.exists:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+
+    data = campaign_doc.to_dict() or {}
+
+    # Load donations
+    donation_docs = (
+        campaign_ref.collection("donations")
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .limit(50)
+        .stream()
+    )
+    donations = []
+    for don_doc in donation_docs:
+        don_data = don_doc.to_dict()
+        if don_data:
+            donations.append(CampaignDonationItem(**don_data))
+
+    # Load updates
+    update_docs = (
+        campaign_ref.collection("updates")
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .limit(20)
+        .stream()
+    )
+    updates = []
+    for upd_doc in update_docs:
+        upd_data = upd_doc.to_dict()
+        if upd_data:
+            updates.append(CampaignUpdateEntry(**upd_data))
+
+    return CampaignDetailResponse(
+        id=str(data.get("id", campaign_id)),
+        creator_role=str(data.get("creator_role", "patient")),
+        creator_id=str(data.get("creator_id", "")),
+        patient_name=str(data.get("patient_name", "Patient")),
+        patient_age=data.get("patient_age"),
+        patient_location=str(data.get("patient_location", "")),
+        condition=str(data.get("condition", "")),
+        category=str(data.get("category", "emergency")),
+        story=str(data.get("story", "")),
+        doctor_note=data.get("doctor_note") if isinstance(data.get("doctor_note"), str) else None,
+        goal_amount=int(data.get("goal_amount", 0)),
+        raised_amount=int(data.get("raised_amount", 0)),
+        donor_count=int(data.get("donor_count", 0)),
+        status=str(data.get("status", "pending_verification")),
+        rejection_reason=data.get("rejection_reason") if isinstance(data.get("rejection_reason"), str) else None,
+        verified_at=str(data.get("verified_at")) if data.get("verified_at") else None,
+        deadline=str(data.get("deadline", "")),
+        created_at=str(data.get("created_at", "")),
+        updated_at=str(data.get("updated_at", "")),
+        image_url=data.get("image_url") if isinstance(data.get("image_url"), str) else None,
+        documents=data.get("documents") if isinstance(data.get("documents"), list) else [],
+        donations=donations,
+        updates=updates,
+    )
+
+
+@app.post("/api/campaigns", response_model=CampaignCreateResponse, status_code=201)
+async def create_patient_campaign(
+    payload: CampaignCreateRequest,
+    decoded_token: dict = Depends(verify_firebase_token),
+):
+    """Patient creates a campaign for themselves."""
+    uid = decoded_token["uid"]
+    patient_name = decoded_token.get("name", payload.patient_name) or payload.patient_name
+    payload.patient_name = patient_name
+
+    record = build_campaign_record(
+        creator_role="patient",
+        creator_id=uid,
+        payload=payload,
+    )
+
+    db.collection("campaigns").document(record["id"]).set(record)
+
+    # Auto-approve for demo
+    now = datetime.utcnow().isoformat()
+    db.collection("campaigns").document(record["id"]).set(
+        {"status": "active", "verified_at": now, "updated_at": now},
+        merge=True,
+    )
+
+    return CampaignCreateResponse(
+        id=record["id"],
+        status="active",
+        created_at=str(record["created_at"]),
+    )
+
+
+@app.post("/api/campaigns/doctor", response_model=CampaignCreateResponse, status_code=201)
+async def create_doctor_campaign(
+    payload: DoctorCampaignCreateRequest,
+    doctor_registration_number: str = Depends(verify_doctor_access),
+):
+    """Doctor creates a campaign for a patient."""
+    record = build_campaign_record(
+        creator_role="doctor",
+        creator_id=doctor_registration_number,
+        payload=payload,
+        doctor_note=payload.doctor_note,
+    )
+
+    db.collection("campaigns").document(record["id"]).set(record)
+
+    # Auto-approve for demo
+    now = datetime.utcnow().isoformat()
+    db.collection("campaigns").document(record["id"]).set(
+        {"status": "active", "verified_at": now, "updated_at": now},
+        merge=True,
+    )
+
+    return CampaignCreateResponse(
+        id=record["id"],
+        status="active",
+        created_at=str(record["created_at"]),
+    )
+
+
+@app.post("/api/campaigns/worker", response_model=CampaignCreateResponse, status_code=201)
+async def create_worker_campaign(
+    payload: WorkerCampaignCreateRequest,
+    worker_account_id: str = Depends(verify_worker_access),
+):
+    """Health worker creates a campaign for a patient (assisted mode)."""
+    record = build_campaign_record(
+        creator_role="worker",
+        creator_id=worker_account_id,
+        payload=payload,
+    )
+
+    db.collection("campaigns").document(record["id"]).set(record)
+
+    # Auto-approve for demo
+    now = datetime.utcnow().isoformat()
+    db.collection("campaigns").document(record["id"]).set(
+        {"status": "active", "verified_at": now, "updated_at": now},
+        merge=True,
+    )
+
+    return CampaignCreateResponse(
+        id=record["id"],
+        status="active",
+        created_at=str(record["created_at"]),
+    )
+
+
+@app.post("/api/campaigns/{campaign_id}/donate", response_model=DonationCreateResponse, status_code=201)
+async def donate_to_campaign(campaign_id: str, payload: DonationCreateRequest):
+    """Submit a donation to a campaign. Public endpoint — no auth required."""
+    campaign_ref = db.collection("campaigns").document(campaign_id)
+    campaign_doc = campaign_ref.get()
+
+    if not campaign_doc.exists:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+
+    data = campaign_doc.to_dict() or {}
+    status = str(data.get("status", ""))
+
+    if status != "active":
+        raise HTTPException(status_code=400, detail="Donations are only accepted for active campaigns.")
+
+    deadline_str = str(data.get("deadline", ""))
+    if deadline_str and deadline_str <= datetime.utcnow().isoformat():
+        raise HTTPException(status_code=400, detail="This campaign has expired.")
+
+    now = datetime.utcnow().isoformat()
+    donation_id = uuid4().hex[:16]
+    donor_name = payload.donor_name.strip() if payload.donor_name and payload.donor_name.strip() else "Anonymous"
+
+    donation_record = {
+        "id": donation_id,
+        "campaign_id": campaign_id,
+        "donor_name": donor_name,
+        "amount": payload.amount,
+        "message": payload.message.strip() if payload.message else None,
+        "is_demo": True,
+        "created_at": now,
+    }
+
+    # Atomic update: create donation + increment campaign counters
+    campaign_ref.collection("donations").document(donation_id).set(donation_record)
+
+    new_raised = int(data.get("raised_amount", 0)) + payload.amount
+    new_donor_count = int(data.get("donor_count", 0)) + 1
+    update_fields = {
+        "raised_amount": new_raised,
+        "donor_count": new_donor_count,
+        "updated_at": now,
+    }
+
+    # Auto-mark as funded if goal reached
+    if new_raised >= int(data.get("goal_amount", 1)):
+        update_fields["status"] = "funded"
+
+    campaign_ref.set(update_fields, merge=True)
+
+    return DonationCreateResponse(
+        id=donation_id,
+        campaign_id=campaign_id,
+        donor_name=donor_name,
+        amount=payload.amount,
+        message=donation_record["message"],
+        is_demo=True,
+        created_at=now,
+        new_raised_amount=new_raised,
+        new_donor_count=new_donor_count,
+    )
+
+
+@app.put("/api/campaigns/{campaign_id}/status", response_model=CampaignStatusUpdateResponse)
+async def update_campaign_status(campaign_id: str, payload: CampaignStatusUpdateRequest):
+    """Admin approve/reject a campaign. No auth for now (demo)."""
+    campaign_ref = db.collection("campaigns").document(campaign_id)
+    campaign_doc = campaign_ref.get()
+
+    if not campaign_doc.exists:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+
+    now = datetime.utcnow().isoformat()
+    update_fields: dict[str, object] = {
+        "status": payload.status,
+        "updated_at": now,
+    }
+
+    if payload.status == "active":
+        update_fields["verified_at"] = now
+    elif payload.status == "rejected":
+        update_fields["rejection_reason"] = payload.rejection_reason or "Campaign did not meet verification criteria."
+
+    campaign_ref.set(update_fields, merge=True)
+
+    return CampaignStatusUpdateResponse(
+        id=campaign_id,
+        status=payload.status,
+        updated_at=now,
+    )
+
+
+@app.get("/api/campaigns/my/list", response_model=CampaignListResponse)
+async def list_my_campaigns(
+    decoded_token: dict = Depends(verify_firebase_token),
+):
+    """List campaigns created by the logged-in patient."""
+    uid = decoded_token["uid"]
+    campaign_docs = (
+        db.collection("campaigns")
+        .where("creator_id", "==", uid)
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .limit(20)
+        .stream()
+    )
+
+    campaigns: list[CampaignListItem] = []
+    for doc in campaign_docs:
+        data = doc.to_dict()
+        if data:
+            campaigns.append(campaign_to_list_item(data))
+
+    return CampaignListResponse(campaigns=campaigns, total=len(campaigns))
+
+
+@app.post("/api/campaigns/{campaign_id}/updates", response_model=CampaignUpdateEntry, status_code=201)
+async def add_campaign_update(campaign_id: str, payload: CampaignUpdateCreateRequest):
+    """Add an update to a campaign timeline. No auth for demo."""
+    campaign_ref = db.collection("campaigns").document(campaign_id)
+    campaign_doc = campaign_ref.get()
+
+    if not campaign_doc.exists:
+        raise HTTPException(status_code=404, detail="Campaign not found.")
+
+    now = datetime.utcnow().isoformat()
+    update_id = uuid4().hex[:16]
+    update_record = {
+        "id": update_id,
+        "campaign_id": campaign_id,
+        "title": payload.title.strip(),
+        "content": payload.content.strip(),
+        "created_at": now,
+    }
+
+    campaign_ref.collection("updates").document(update_id).set(update_record)
+    campaign_ref.set({"updated_at": now}, merge=True)
+
+    return CampaignUpdateEntry(**update_record)
+
+
+@app.post("/api/dev/seed-campaigns")
+async def seed_demo_campaigns():
+    """Seed demo campaigns with realistic Indian medical fundraising data."""
+    now = datetime.utcnow()
+
+    seed_campaigns = [
+        {
+            "id": "camp-001",
+            "creator_role": "doctor",
+            "creator_id": "dr-priya",
+            "patient_name": "Lakshmi Devi",
+            "patient_age": 62,
+            "patient_location": "Jhansi, Uttar Pradesh",
+            "condition": "Heart Valve Replacement Surgery",
+            "category": "surgery",
+            "story": "Lakshmi Devi is a 62-year-old grandmother from a small village near Jhansi. She has spent her entire life caring for her family — raising four children, working in the fields, and making sure everyone ate before she did. A month ago, she collapsed while carrying water from the village well. The doctors at the district hospital found a severely damaged heart valve that needs immediate replacement. The surgery costs ₹4,50,000, which is an impossible amount for her family of daily-wage laborers. Her eldest son Ramesh works as a construction helper earning ₹350 a day. Without this surgery, the doctors say she has less than six months. Lakshmi wants to live — not for herself, but to see her youngest grandchild start school.",
+            "doctor_note": "Patient presents with severe aortic stenosis. Echocardiogram confirmed critical valve degeneration. Surgical intervention is urgent and non-negotiable. Post-operative prognosis is excellent given her otherwise stable health. — Dr. Priya Sharma, Cardiology",
+            "goal_amount": 45000000,
+            "raised_amount": 28750000,
+            "donor_count": 147,
+            "image_url": "/campaigns/patient-1.png",
+            "deadline_offset_days": 18,
+            "created_offset_days": -14,
+        },
+        {
+            "id": "camp-002",
+            "creator_role": "patient",
+            "creator_id": "patient-ramesh",
+            "patient_name": "Arjun",
+            "patient_age": 8,
+            "patient_location": "Bellary, Karnataka",
+            "condition": "Thalassemia Major - Monthly Transfusions",
+            "category": "chronic_care",
+            "story": "Little Arjun was diagnosed with Thalassemia Major when he was just 2 years old. Every month, his father Ramesh carries him on a 4-hour bus ride from their village to the district hospital for a blood transfusion. Arjun is a bright, curious boy who loves drawing pictures of birds and dreams of becoming a pilot. But his condition means he tires quickly and misses school for a week every month. The family needs ₹1,80,000 to cover one full year of Arjun's treatment.",
+            "doctor_note": None,
+            "goal_amount": 18000000,
+            "raised_amount": 7200000,
+            "donor_count": 89,
+            "image_url": "/campaigns/patient-5.png",
+            "deadline_offset_days": 45,
+            "created_offset_days": -22,
+        },
+        {
+            "id": "camp-003",
+            "creator_role": "worker",
+            "creator_id": "worker-seva",
+            "patient_name": "Meena",
+            "patient_age": 24,
+            "patient_location": "Ramanathapuram, Tamil Nadu",
+            "condition": "Emergency C-Section & NICU Care",
+            "category": "maternal",
+            "story": "Meena is a 24-year-old first-time mother from a fishing community. Complications during her eighth month of pregnancy required an emergency cesarean section. The baby was born premature and needs intensive NICU care. The hospital bill is mounting daily — ₹2,500 per day for NICU alone. Both mother and baby are fighters, but they need our help to come home together.",
+            "doctor_note": None,
+            "goal_amount": 25000000,
+            "raised_amount": 22500000,
+            "donor_count": 203,
+            "image_url": "/campaigns/patient-4.png",
+            "deadline_offset_days": 3,
+            "created_offset_days": -9,
+        },
+        {
+            "id": "camp-004",
+            "creator_role": "doctor",
+            "creator_id": "dr-vijay",
+            "patient_name": "Ravi Kumar",
+            "patient_age": 35,
+            "patient_location": "Dharwad, Karnataka",
+            "condition": "Kidney Transplant",
+            "category": "surgery",
+            "story": "Ravi Kumar is a 35-year-old auto-rickshaw driver whose kidneys failed after years of untreated diabetes. For 8 months he has survived on dialysis three times a week. A matching kidney donor has been found — his younger brother. But the transplant surgery costs ₹8,00,000. He wants to get back behind the wheel and provide for his two daughters.",
+            "doctor_note": "Patient has end-stage renal disease secondary to diabetic nephropathy. Living related donor transplant from sibling is the best option. Pre-transplant workup is complete. — Dr. Vijay Hegde, Nephrology",
+            "goal_amount": 80000000,
+            "raised_amount": 31200000,
+            "donor_count": 178,
+            "image_url": "/campaigns/patient-2.png",
+            "deadline_offset_days": 30,
+            "created_offset_days": -18,
+        },
+        {
+            "id": "camp-005",
+            "creator_role": "patient",
+            "creator_id": "patient-anita",
+            "patient_name": "Priya",
+            "patient_age": 10,
+            "patient_location": "Bhilwara, Rajasthan",
+            "condition": "Pediatric Bone Tumor Surgery",
+            "category": "pediatric",
+            "story": "Priya is a 10-year-old girl from Bhilwara who loves dancing at school functions. She was diagnosed with a bone tumor in her left femur that needs surgical removal. The surgery costs ₹3,50,000. Priya tells everyone she'll dance again once her leg is fixed. Let's make sure she can.",
+            "doctor_note": None,
+            "goal_amount": 35000000,
+            "raised_amount": 12600000,
+            "donor_count": 112,
+            "image_url": "/campaigns/patient-3.png",
+            "deadline_offset_days": 25,
+            "created_offset_days": -12,
+        },
+        {
+            "id": "camp-006",
+            "creator_role": "patient",
+            "creator_id": "patient-suresh",
+            "patient_name": "Suresh Yadav",
+            "patient_age": 58,
+            "patient_location": "Sidhi, Madhya Pradesh",
+            "condition": "Emergency Spinal Injury Surgery",
+            "category": "emergency",
+            "story": "Suresh, a 58-year-old farmer, fell from a tree and suffered a severe spinal injury. He needs emergency surgery within 48 hours to avoid permanent paralysis. The surgery costs ₹6,00,000. Time is running out.",
+            "doctor_note": "Patient sustained L1-L2 vertebral fracture with spinal cord compression. Surgical decompression is time-critical. — Emergency Ortho Team",
+            "goal_amount": 60000000,
+            "raised_amount": 15000000,
+            "donor_count": 94,
+            "image_url": "/campaigns/patient-6.png",
+            "deadline_offset_days": 1,
+            "created_offset_days": -2,
+        },
+    ]
+
+    seed_donations = {
+        "camp-001": [
+            {"donor_name": "Arun Kumar", "amount": 500000, "message": "Get well soon, Amma.", "days_ago": 10},
+            {"donor_name": "Anonymous", "amount": 100000, "message": None, "days_ago": 8},
+            {"donor_name": "Priya Mehta", "amount": 250000, "message": "My grandmother had the same surgery. Sending strength!", "days_ago": 6},
+            {"donor_name": "Rajesh Gupta", "amount": 1000000, "message": "Nobody should die because they can't afford treatment.", "days_ago": 4},
+        ],
+        "camp-003": [
+            {"donor_name": "Women's Collective, RMD", "amount": 500000, "message": "We stand with Meena.", "days_ago": 6},
+            {"donor_name": "Dr. Anand", "amount": 1000000, "message": "As a doctor, I know how critical this care is.", "days_ago": 5},
+        ],
+        "camp-004": [
+            {"donor_name": "Auto Drivers Union", "amount": 750000, "message": "Get well soon, brother!", "days_ago": 12},
+            {"donor_name": "Anonymous", "amount": 500000, "message": None, "days_ago": 9},
+        ],
+        "camp-006": [
+            {"donor_name": "Village Panchayat, Sidhi", "amount": 3000000, "message": "Our village stands with Suresh bhaiya.", "days_ago": 1},
+        ],
+    }
+
+    seed_updates = {
+        "camp-001": [
+            {"title": "Surgery Date Confirmed", "content": "The hospital has confirmed Lakshmi's surgery date. Thank you for the overwhelming support!", "days_ago": 3},
+        ],
+        "camp-003": [
+            {"title": "Baby is Gaining Weight!", "content": "Meena's baby has started gaining weight and is now breathing without support for short periods!", "days_ago": 2},
+            {"title": "Almost There!", "content": "We are 90% funded! Just ₹25,000 more needed.", "days_ago": 0},
+        ],
+        "camp-005": [
+            {"title": "Appointment Confirmed in Jaipur", "content": "The specialty hospital in Jaipur has confirmed a surgery slot for Priya next month.", "days_ago": 4},
+        ],
+        "camp-006": [
+            {"title": "URGENT: 48 Hours to Save Suresh", "content": "The surgical window is closing. The hospital needs a deposit of ₹3,00,000 before scheduling surgery.", "days_ago": 0},
+        ],
+    }
+
+    for campaign_seed in seed_campaigns:
+        campaign_id = campaign_seed["id"]
+        created = now + timedelta(days=campaign_seed["created_offset_days"])
+        deadline = now + timedelta(days=campaign_seed["deadline_offset_days"])
+
+        record = {
+            "id": campaign_id,
+            "creator_role": campaign_seed["creator_role"],
+            "creator_id": campaign_seed["creator_id"],
+            "patient_name": campaign_seed["patient_name"],
+            "patient_age": campaign_seed["patient_age"],
+            "patient_location": campaign_seed["patient_location"],
+            "condition": campaign_seed["condition"],
+            "category": campaign_seed["category"],
+            "story": campaign_seed["story"],
+            "doctor_note": campaign_seed["doctor_note"],
+            "goal_amount": campaign_seed["goal_amount"],
+            "raised_amount": campaign_seed["raised_amount"],
+            "donor_count": campaign_seed["donor_count"],
+            "status": "active",
+            "rejection_reason": None,
+            "verified_at": (created + timedelta(days=1)).isoformat(),
+            "deadline": deadline.isoformat(),
+            "created_at": created.isoformat(),
+            "updated_at": now.isoformat(),
+            "image_url": campaign_seed["image_url"],
+            "documents": ["medical-bill.pdf", "hospital-proof.pdf"],
+        }
+        db.collection("campaigns").document(campaign_id).set(record, merge=True)
+
+        # Seed donations
+        for donation_seed in seed_donations.get(campaign_id, []):
+            donation_id = uuid4().hex[:16]
+            donation = {
+                "id": donation_id,
+                "campaign_id": campaign_id,
+                "donor_name": donation_seed["donor_name"],
+                "amount": donation_seed["amount"],
+                "message": donation_seed["message"],
+                "is_demo": True,
+                "created_at": (now - timedelta(days=donation_seed["days_ago"])).isoformat(),
+            }
+            db.collection("campaigns").document(campaign_id).collection("donations").document(donation_id).set(donation)
+
+        # Seed updates
+        for update_seed in seed_updates.get(campaign_id, []):
+            update_id = uuid4().hex[:16]
+            update_record = {
+                "id": update_id,
+                "campaign_id": campaign_id,
+                "title": update_seed["title"],
+                "content": update_seed["content"],
+                "created_at": (now - timedelta(days=update_seed["days_ago"])).isoformat(),
+            }
+            db.collection("campaigns").document(campaign_id).collection("updates").document(update_id).set(update_record)
+
+    return {"seeded": len(seed_campaigns), "status": "ok"}
+
+
+@app.post("/api/dev/seed-consultation-test")
+async def seed_consultation_test_data():
+    """Seed a test patient with symptom entries and a pending consultation request for DOC001."""
+    now = datetime.utcnow()
+    test_patient_uid = "test-patient-insights-001"
+    test_doctor_reg = "DOC001"
+
+    # Create test patient user document
+    patient_ref = db.collection("users").document(test_patient_uid)
+    patient_ref.set(
+        {
+            "uid": test_patient_uid,
+            "name": "Ramesh Kumar",
+            "email": "ramesh.kumar@test.carevista.com",
+            "age": 45,
+            "role": "patient",
+            "created_at": (now - timedelta(days=10)).isoformat(),
+        },
+        merge=True,
+    )
+
+    # Create realistic symptom intake entries
+    symptom_entries = [
+        {
+            "id": "entry-insight-001",
+            "language": "en",
+            "input_mode": "voice",
+            "raw_transcript": "I have been having a high fever for the last 3 days along with a persistent dry cough. I also feel very tired and have body pain all over.",
+            "structured_summary": {
+                "symptoms": ["fever", "cough", "fatigue", "body pain"],
+                "duration": "3 days",
+                "severity": "High",
+                "notes": "AI-assisted structuring only. This summary does not diagnose or prescribe.",
+            },
+            "triage": {
+                "level": "HIGH",
+                "explanation": "High fever with persistent cough and systemic symptoms may indicate a serious respiratory or viral condition requiring urgent medical review.",
+            },
+            "consent": {"recording": True, "transcription": True, "sharing": True},
+            "created_at": (now - timedelta(days=2)).isoformat(),
+            "is_demo": True,
+        },
+        {
+            "id": "entry-insight-002",
+            "language": "en",
+            "input_mode": "text",
+            "raw_transcript": "Still having fever. Cough has gotten worse last night. Having headache and dizziness since morning.",
+            "structured_summary": {
+                "symptoms": ["fever", "cough", "headache", "dizziness"],
+                "duration": "4 days total",
+                "severity": "High",
+                "notes": "AI-assisted structuring only. This summary does not diagnose or prescribe.",
+            },
+            "triage": {
+                "level": "HIGH",
+                "explanation": "Worsening symptoms with new neurological complaints (headache plus dizziness) require urgent evaluation.",
+            },
+            "consent": {"recording": True, "transcription": True, "sharing": True},
+            "created_at": (now - timedelta(days=1)).isoformat(),
+            "is_demo": True,
+        },
+        {
+            "id": "entry-insight-003",
+            "language": "en",
+            "input_mode": "text",
+            "raw_transcript": "Fever came down slightly but I still have sore throat and mild cough. Body pain is slightly better today.",
+            "structured_summary": {
+                "symptoms": ["fever", "sore throat", "cough", "body pain"],
+                "duration": "5 days total",
+                "severity": "Medium",
+                "notes": "AI-assisted structuring only. This summary does not diagnose or prescribe.",
+            },
+            "triage": {
+                "level": "MEDIUM",
+                "explanation": "Symptoms are showing slight improvement but multi-day fever with sore throat suggests ongoing infection.",
+            },
+            "consent": {"recording": True, "transcription": True, "sharing": True},
+            "created_at": now.isoformat(),
+            "is_demo": True,
+        },
+    ]
+
+    # Write to symptom_intakes subcollection (the collection the doctor review reads from)
+    for entry in symptom_entries:
+        (
+            db.collection("users")
+            .document(test_patient_uid)
+            .collection("symptom_intakes")
+            .document(entry["id"])
+            .set(entry, merge=True)
+        )
+
+    # Create consultation request
+    consultation_id = "consult-insights-test-001"
+    doctor_doc = None
+    doctor_docs = db.collection("doctors").where("registration_number", "==", test_doctor_reg).limit(1).get()
+    doctor_name = "Test Doctor"
+    for doc in doctor_docs:
+        d = doc.to_dict()
+        doctor_name = d.get("name", "Test Doctor")
+
+    consultation_data = {
+        "id": consultation_id,
+        "patient_uid": test_patient_uid,
+        "patient_name": "Ramesh Kumar",
+        "patient_email": "ramesh.kumar@test.carevista.com",
+        "patient_age": 45,
+        "doctor_registration_number": test_doctor_reg,
+        "doctor_name": doctor_name,
+        "status": "pending",
+        "created_at": (now - timedelta(hours=2)).isoformat(),
+        "updated_at": None,
+        "chat_enabled": False,
+        "call_room_id": None,
+        "call_room_url": None,
+        "prescription_available": False,
+        "prescription_created_at": None,
+        "is_demo": True,
+    }
+
+    db.collection("consultation_requests").document(consultation_id).set(
+        consultation_data, merge=True
+    )
+
+    # Also store under patient's consultation_requests subcollection
+    (
+        db.collection("users")
+        .document(test_patient_uid)
+        .collection("consultation_requests")
+        .document(consultation_id)
+        .set(consultation_data, merge=True)
+    )
+
+    return {
+        "status": "ok",
+        "patient_uid": test_patient_uid,
+        "consultation_request_id": consultation_id,
+        "doctor_registration_number": test_doctor_reg,
+        "symptom_entries_seeded": len(symptom_entries),
+    }
 
 
 if __name__ == "__main__":

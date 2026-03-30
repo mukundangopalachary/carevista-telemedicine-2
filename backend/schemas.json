@@ -1,0 +1,3643 @@
+{
+  "AssistedAccessAuditItem": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "action": {
+        "type": "string",
+        "title": "Action"
+      },
+      "actor_role": {
+        "type": "string",
+        "title": "Actor Role"
+      },
+      "actor_id": {
+        "type": "string",
+        "title": "Actor Id"
+      },
+      "timestamp": {
+        "type": "string",
+        "title": "Timestamp"
+      },
+      "details": {
+        "additionalProperties": true,
+        "type": "object",
+        "title": "Details"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "action",
+      "actor_role",
+      "actor_id",
+      "timestamp"
+    ],
+    "title": "AssistedAccessAuditItem"
+  },
+  "AssistedAccessExtendRequest": {
+    "properties": {
+      "consent_mode": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "text"
+        ],
+        "title": "Consent Mode"
+      },
+      "consent_language": {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 2,
+        "title": "Consent Language"
+      },
+      "consent_statement": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 4,
+        "title": "Consent Statement"
+      },
+      "otp_request_id": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 8,
+        "title": "Otp Request Id"
+      },
+      "otp": {
+        "type": "string",
+        "maxLength": 12,
+        "minLength": 4,
+        "title": "Otp"
+      }
+    },
+    "type": "object",
+    "required": [
+      "consent_mode",
+      "consent_language",
+      "consent_statement",
+      "otp_request_id",
+      "otp"
+    ],
+    "title": "AssistedAccessExtendRequest"
+  },
+  "AssistedAccessOtpRequestPayload": {
+    "properties": {
+      "patient_identifier": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Patient Identifier"
+      }
+    },
+    "type": "object",
+    "required": [
+      "patient_identifier"
+    ],
+    "title": "AssistedAccessOtpRequestPayload"
+  },
+  "AssistedAccessOtpRequestResponse": {
+    "properties": {
+      "otp_request_id": {
+        "type": "string",
+        "title": "Otp Request Id"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "expires_at": {
+        "type": "string",
+        "title": "Expires At"
+      },
+      "otp": {
+        "type": "string",
+        "title": "Otp"
+      }
+    },
+    "type": "object",
+    "required": [
+      "otp_request_id",
+      "patient_email",
+      "expires_at",
+      "otp"
+    ],
+    "title": "AssistedAccessOtpRequestResponse"
+  },
+  "AssistedAccessRevokeRequest": {
+    "properties": {
+      "reason": {
+        "type": "string",
+        "maxLength": 240,
+        "minLength": 2,
+        "title": "Reason"
+      }
+    },
+    "type": "object",
+    "required": [
+      "reason"
+    ],
+    "title": "AssistedAccessRevokeRequest"
+  },
+  "AssistedAccessSessionDetail": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "patient_uid": {
+        "type": "string",
+        "title": "Patient Uid"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "institution_registration_id": {
+        "type": "string",
+        "title": "Institution Registration Id"
+      },
+      "worker_account_id": {
+        "type": "string",
+        "title": "Worker Account Id"
+      },
+      "worker_name": {
+        "type": "string",
+        "title": "Worker Name"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "revoked",
+          "expired"
+        ],
+        "title": "Status"
+      },
+      "consent_mode": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "text"
+        ],
+        "title": "Consent Mode"
+      },
+      "consent_language": {
+        "type": "string",
+        "title": "Consent Language"
+      },
+      "consent_statement": {
+        "type": "string",
+        "title": "Consent Statement"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "expires_at": {
+        "type": "string",
+        "title": "Expires At"
+      },
+      "last_activity_at": {
+        "type": "string",
+        "title": "Last Activity At"
+      },
+      "remaining_seconds": {
+        "type": "integer",
+        "title": "Remaining Seconds"
+      },
+      "extension_count": {
+        "type": "integer",
+        "title": "Extension Count",
+        "default": 0
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_photo_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Photo Url"
+      },
+      "latest_consultations": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "array",
+        "title": "Latest Consultations"
+      },
+      "recent_audit": {
+        "items": {
+          "$ref": "#/components/schemas/AssistedAccessAuditItem"
+        },
+        "type": "array",
+        "title": "Recent Audit"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "patient_uid",
+      "patient_name",
+      "patient_email",
+      "institution_registration_id",
+      "worker_account_id",
+      "worker_name",
+      "status",
+      "consent_mode",
+      "consent_language",
+      "consent_statement",
+      "created_at",
+      "expires_at",
+      "last_activity_at",
+      "remaining_seconds"
+    ],
+    "title": "AssistedAccessSessionDetail"
+  },
+  "AssistedAccessSessionListResponse": {
+    "properties": {
+      "sessions": {
+        "items": {
+          "$ref": "#/components/schemas/AssistedAccessSessionSummary"
+        },
+        "type": "array",
+        "title": "Sessions"
+      }
+    },
+    "type": "object",
+    "required": [
+      "sessions"
+    ],
+    "title": "AssistedAccessSessionListResponse"
+  },
+  "AssistedAccessSessionSummary": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "patient_uid": {
+        "type": "string",
+        "title": "Patient Uid"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "institution_registration_id": {
+        "type": "string",
+        "title": "Institution Registration Id"
+      },
+      "worker_account_id": {
+        "type": "string",
+        "title": "Worker Account Id"
+      },
+      "worker_name": {
+        "type": "string",
+        "title": "Worker Name"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "active",
+          "revoked",
+          "expired"
+        ],
+        "title": "Status"
+      },
+      "consent_mode": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "text"
+        ],
+        "title": "Consent Mode"
+      },
+      "consent_language": {
+        "type": "string",
+        "title": "Consent Language"
+      },
+      "consent_statement": {
+        "type": "string",
+        "title": "Consent Statement"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "expires_at": {
+        "type": "string",
+        "title": "Expires At"
+      },
+      "last_activity_at": {
+        "type": "string",
+        "title": "Last Activity At"
+      },
+      "remaining_seconds": {
+        "type": "integer",
+        "title": "Remaining Seconds"
+      },
+      "extension_count": {
+        "type": "integer",
+        "title": "Extension Count",
+        "default": 0
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "patient_uid",
+      "patient_name",
+      "patient_email",
+      "institution_registration_id",
+      "worker_account_id",
+      "worker_name",
+      "status",
+      "consent_mode",
+      "consent_language",
+      "consent_statement",
+      "created_at",
+      "expires_at",
+      "last_activity_at",
+      "remaining_seconds"
+    ],
+    "title": "AssistedAccessSessionSummary"
+  },
+  "AssistedAccessStartRequest": {
+    "properties": {
+      "patient_identifier": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Patient Identifier"
+      },
+      "consent_mode": {
+        "type": "string",
+        "enum": [
+          "voice",
+          "text"
+        ],
+        "title": "Consent Mode"
+      },
+      "consent_language": {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 2,
+        "title": "Consent Language"
+      },
+      "consent_statement": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 4,
+        "title": "Consent Statement"
+      },
+      "otp_request_id": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 8,
+        "title": "Otp Request Id"
+      },
+      "otp": {
+        "type": "string",
+        "maxLength": 12,
+        "minLength": 4,
+        "title": "Otp"
+      }
+    },
+    "type": "object",
+    "required": [
+      "patient_identifier",
+      "consent_mode",
+      "consent_language",
+      "consent_statement",
+      "otp_request_id",
+      "otp"
+    ],
+    "title": "AssistedAccessStartRequest"
+  },
+  "AssistedDoctorSelectionRequest": {
+    "properties": {
+      "doctor_registration_number": {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 3,
+        "title": "Doctor Registration Number"
+      }
+    },
+    "type": "object",
+    "required": [
+      "doctor_registration_number"
+    ],
+    "title": "AssistedDoctorSelectionRequest"
+  },
+  "AssistedWorkerChatRequest": {
+    "properties": {
+      "session_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Session Id"
+      },
+      "language": {
+        "type": "string",
+        "maxLength": 20,
+        "minLength": 2,
+        "title": "Language"
+      },
+      "message": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 1,
+        "title": "Message"
+      }
+    },
+    "type": "object",
+    "required": [
+      "language",
+      "message"
+    ],
+    "title": "AssistedWorkerChatRequest"
+  },
+  "AssistedWorkerSymptomRequest": {
+    "properties": {
+      "language": {
+        "type": "string",
+        "maxLength": 20,
+        "minLength": 2,
+        "title": "Language"
+      },
+      "input_mode": {
+        "type": "string",
+        "pattern": "^(voice|text)$",
+        "title": "Input Mode"
+      },
+      "raw_transcript": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 1,
+        "title": "Raw Transcript"
+      }
+    },
+    "type": "object",
+    "required": [
+      "language",
+      "input_mode",
+      "raw_transcript"
+    ],
+    "title": "AssistedWorkerSymptomRequest"
+  },
+  "CampaignCreateRequest": {
+    "properties": {
+      "patient_name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Patient Name"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_location": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Patient Location"
+      },
+      "condition": {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 2,
+        "title": "Condition"
+      },
+      "category": {
+        "type": "string",
+        "pattern": "^(emergency|surgery|chronic_care|maternal|pediatric)$",
+        "title": "Category"
+      },
+      "story": {
+        "type": "string",
+        "maxLength": 5000,
+        "minLength": 20,
+        "title": "Story"
+      },
+      "goal_amount": {
+        "type": "integer",
+        "minimum": 100.0,
+        "title": "Goal Amount",
+        "description": "Goal in paise"
+      },
+      "deadline_days": {
+        "type": "integer",
+        "maximum": 180.0,
+        "minimum": 7.0,
+        "title": "Deadline Days"
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url"
+      },
+      "documents": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Documents"
+      }
+    },
+    "type": "object",
+    "required": [
+      "patient_name",
+      "patient_location",
+      "condition",
+      "category",
+      "story",
+      "goal_amount",
+      "deadline_days"
+    ],
+    "title": "CampaignCreateRequest"
+  },
+  "CampaignCreateResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "status",
+      "created_at"
+    ],
+    "title": "CampaignCreateResponse"
+  },
+  "CampaignDetailResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "creator_role": {
+        "type": "string",
+        "title": "Creator Role"
+      },
+      "creator_id": {
+        "type": "string",
+        "title": "Creator Id"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_location": {
+        "type": "string",
+        "title": "Patient Location"
+      },
+      "condition": {
+        "type": "string",
+        "title": "Condition"
+      },
+      "category": {
+        "type": "string",
+        "title": "Category"
+      },
+      "story": {
+        "type": "string",
+        "title": "Story"
+      },
+      "doctor_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Doctor Note"
+      },
+      "goal_amount": {
+        "type": "integer",
+        "title": "Goal Amount"
+      },
+      "raised_amount": {
+        "type": "integer",
+        "title": "Raised Amount"
+      },
+      "donor_count": {
+        "type": "integer",
+        "title": "Donor Count"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "rejection_reason": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Rejection Reason"
+      },
+      "verified_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Verified At"
+      },
+      "deadline": {
+        "type": "string",
+        "title": "Deadline"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "type": "string",
+        "title": "Updated At"
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url"
+      },
+      "documents": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Documents"
+      },
+      "donations": {
+        "items": {
+          "$ref": "#/components/schemas/CampaignDonationItem"
+        },
+        "type": "array",
+        "title": "Donations"
+      },
+      "updates": {
+        "items": {
+          "$ref": "#/components/schemas/CampaignUpdateEntry"
+        },
+        "type": "array",
+        "title": "Updates"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "creator_role",
+      "creator_id",
+      "patient_name",
+      "patient_age",
+      "patient_location",
+      "condition",
+      "category",
+      "story",
+      "doctor_note",
+      "goal_amount",
+      "raised_amount",
+      "donor_count",
+      "status",
+      "rejection_reason",
+      "verified_at",
+      "deadline",
+      "created_at",
+      "updated_at",
+      "image_url",
+      "documents",
+      "donations",
+      "updates"
+    ],
+    "title": "CampaignDetailResponse"
+  },
+  "CampaignDonationItem": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "campaign_id": {
+        "type": "string",
+        "title": "Campaign Id"
+      },
+      "donor_name": {
+        "type": "string",
+        "title": "Donor Name"
+      },
+      "amount": {
+        "type": "integer",
+        "title": "Amount"
+      },
+      "message": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Message"
+      },
+      "is_demo": {
+        "type": "boolean",
+        "title": "Is Demo"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "campaign_id",
+      "donor_name",
+      "amount",
+      "message",
+      "is_demo",
+      "created_at"
+    ],
+    "title": "CampaignDonationItem"
+  },
+  "CampaignListItem": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_location": {
+        "type": "string",
+        "title": "Patient Location"
+      },
+      "condition": {
+        "type": "string",
+        "title": "Condition"
+      },
+      "category": {
+        "type": "string",
+        "title": "Category"
+      },
+      "story": {
+        "type": "string",
+        "title": "Story"
+      },
+      "doctor_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Doctor Note"
+      },
+      "goal_amount": {
+        "type": "integer",
+        "title": "Goal Amount"
+      },
+      "raised_amount": {
+        "type": "integer",
+        "title": "Raised Amount"
+      },
+      "donor_count": {
+        "type": "integer",
+        "title": "Donor Count"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "verified_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Verified At"
+      },
+      "deadline": {
+        "type": "string",
+        "title": "Deadline"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "patient_name",
+      "patient_age",
+      "patient_location",
+      "condition",
+      "category",
+      "story",
+      "doctor_note",
+      "goal_amount",
+      "raised_amount",
+      "donor_count",
+      "status",
+      "verified_at",
+      "deadline",
+      "created_at",
+      "image_url"
+    ],
+    "title": "CampaignListItem"
+  },
+  "CampaignListResponse": {
+    "properties": {
+      "campaigns": {
+        "items": {
+          "$ref": "#/components/schemas/CampaignListItem"
+        },
+        "type": "array",
+        "title": "Campaigns"
+      },
+      "total": {
+        "type": "integer",
+        "title": "Total"
+      }
+    },
+    "type": "object",
+    "required": [
+      "campaigns",
+      "total"
+    ],
+    "title": "CampaignListResponse"
+  },
+  "CampaignStatsResponse": {
+    "properties": {
+      "total_raised": {
+        "type": "integer",
+        "title": "Total Raised"
+      },
+      "active_campaigns": {
+        "type": "integer",
+        "title": "Active Campaigns"
+      },
+      "patients_helped": {
+        "type": "integer",
+        "title": "Patients Helped"
+      }
+    },
+    "type": "object",
+    "required": [
+      "total_raised",
+      "active_campaigns",
+      "patients_helped"
+    ],
+    "title": "CampaignStatsResponse"
+  },
+  "CampaignStatusUpdateRequest": {
+    "properties": {
+      "status": {
+        "type": "string",
+        "pattern": "^(active|rejected)$",
+        "title": "Status"
+      },
+      "rejection_reason": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 500
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Rejection Reason"
+      }
+    },
+    "type": "object",
+    "required": [
+      "status"
+    ],
+    "title": "CampaignStatusUpdateRequest"
+  },
+  "CampaignStatusUpdateResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "updated_at": {
+        "type": "string",
+        "title": "Updated At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "status",
+      "updated_at"
+    ],
+    "title": "CampaignStatusUpdateResponse"
+  },
+  "CampaignUpdateCreateRequest": {
+    "properties": {
+      "title": {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 2,
+        "title": "Title"
+      },
+      "content": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 5,
+        "title": "Content"
+      }
+    },
+    "type": "object",
+    "required": [
+      "title",
+      "content"
+    ],
+    "title": "CampaignUpdateCreateRequest"
+  },
+  "CampaignUpdateEntry": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "campaign_id": {
+        "type": "string",
+        "title": "Campaign Id"
+      },
+      "title": {
+        "type": "string",
+        "title": "Title"
+      },
+      "content": {
+        "type": "string",
+        "title": "Content"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "campaign_id",
+      "title",
+      "content",
+      "created_at"
+    ],
+    "title": "CampaignUpdateEntry"
+  },
+  "ClinicalConsideration": {
+    "properties": {
+      "condition": {
+        "type": "string",
+        "title": "Condition"
+      },
+      "reasoning": {
+        "type": "string",
+        "title": "Reasoning"
+      }
+    },
+    "type": "object",
+    "required": [
+      "condition",
+      "reasoning"
+    ],
+    "title": "ClinicalConsideration"
+  },
+  "ClinicalInsightFeedbackRequest": {
+    "properties": {
+      "action": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "dismissed",
+          "edited"
+        ],
+        "title": "Action"
+      },
+      "doctor_notes": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Doctor Notes"
+      }
+    },
+    "type": "object",
+    "required": [
+      "action"
+    ],
+    "title": "ClinicalInsightFeedbackRequest"
+  },
+  "ClinicalInsightsResponse": {
+    "properties": {
+      "clinical_summary": {
+        "type": "string",
+        "title": "Clinical Summary"
+      },
+      "key_findings": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Key Findings"
+      },
+      "possible_considerations": {
+        "items": {
+          "$ref": "#/components/schemas/ClinicalConsideration"
+        },
+        "type": "array",
+        "title": "Possible Considerations"
+      },
+      "red_flags": {
+        "items": {
+          "$ref": "#/components/schemas/ClinicalRedFlag"
+        },
+        "type": "array",
+        "title": "Red Flags"
+      },
+      "suggested_next_steps": {
+        "$ref": "#/components/schemas/ClinicalSuggestedNextSteps"
+      },
+      "confidence_level": {
+        "type": "string",
+        "enum": [
+          "Low",
+          "Moderate",
+          "High"
+        ],
+        "title": "Confidence Level"
+      },
+      "disclaimer": {
+        "type": "string",
+        "title": "Disclaimer",
+        "default": "AI-generated assistive suggestions only. Final decision must be made by the doctor."
+      }
+    },
+    "type": "object",
+    "required": [
+      "clinical_summary",
+      "key_findings",
+      "possible_considerations",
+      "red_flags",
+      "suggested_next_steps",
+      "confidence_level"
+    ],
+    "title": "ClinicalInsightsResponse"
+  },
+  "ClinicalRedFlag": {
+    "properties": {
+      "issue": {
+        "type": "string",
+        "title": "Issue"
+      },
+      "severity": {
+        "type": "string",
+        "enum": [
+          "Low",
+          "Moderate",
+          "High"
+        ],
+        "title": "Severity"
+      },
+      "reason": {
+        "type": "string",
+        "title": "Reason"
+      }
+    },
+    "type": "object",
+    "required": [
+      "issue",
+      "severity",
+      "reason"
+    ],
+    "title": "ClinicalRedFlag"
+  },
+  "ClinicalSuggestedNextSteps": {
+    "properties": {
+      "questions_to_ask": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Questions To Ask"
+      },
+      "recommended_tests": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Recommended Tests"
+      },
+      "monitoring_advice": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Monitoring Advice"
+      }
+    },
+    "type": "object",
+    "required": [
+      "questions_to_ask",
+      "recommended_tests",
+      "monitoring_advice"
+    ],
+    "title": "ClinicalSuggestedNextSteps"
+  },
+  "ConsentPayload": {
+    "properties": {
+      "recording": {
+        "type": "boolean",
+        "title": "Recording"
+      },
+      "transcription": {
+        "type": "boolean",
+        "title": "Transcription"
+      },
+      "sharing": {
+        "type": "boolean",
+        "title": "Sharing"
+      }
+    },
+    "type": "object",
+    "required": [
+      "recording",
+      "transcription",
+      "sharing"
+    ],
+    "title": "ConsentPayload"
+  },
+  "ConsultationMessage": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "sender_role": {
+        "type": "string",
+        "enum": [
+          "patient",
+          "doctor"
+        ],
+        "title": "Sender Role"
+      },
+      "sender_id": {
+        "type": "string",
+        "title": "Sender Id"
+      },
+      "sender_name": {
+        "type": "string",
+        "title": "Sender Name"
+      },
+      "content": {
+        "type": "string",
+        "title": "Content"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "sender_role",
+      "sender_id",
+      "sender_name",
+      "content",
+      "created_at"
+    ],
+    "title": "ConsultationMessage"
+  },
+  "ConsultationMessageCreateRequest": {
+    "properties": {
+      "content": {
+        "type": "string",
+        "maxLength": 4000,
+        "minLength": 1,
+        "title": "Content"
+      }
+    },
+    "type": "object",
+    "required": [
+      "content"
+    ],
+    "title": "ConsultationMessageCreateRequest"
+  },
+  "ConsultationMessageListResponse": {
+    "properties": {
+      "consultation_request_id": {
+        "type": "string",
+        "title": "Consultation Request Id"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "call_room_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Id"
+      },
+      "call_room_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Url"
+      },
+      "messages": {
+        "items": {
+          "$ref": "#/components/schemas/ConsultationMessage"
+        },
+        "type": "array",
+        "title": "Messages"
+      }
+    },
+    "type": "object",
+    "required": [
+      "consultation_request_id",
+      "status",
+      "messages"
+    ],
+    "title": "ConsultationMessageListResponse"
+  },
+  "ConsultationPrescriptionRequest": {
+    "properties": {
+      "diagnosis": {
+        "type": "string",
+        "maxLength": 1000,
+        "minLength": 2,
+        "title": "Diagnosis"
+      },
+      "medications": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 2,
+        "title": "Medications"
+      },
+      "instructions": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 2,
+        "title": "Instructions"
+      },
+      "signature_name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Signature Name"
+      }
+    },
+    "type": "object",
+    "required": [
+      "diagnosis",
+      "medications",
+      "instructions",
+      "signature_name"
+    ],
+    "title": "ConsultationPrescriptionRequest"
+  },
+  "ConsultationSelectionRequest": {
+    "properties": {
+      "doctor_registration_number": {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 3,
+        "title": "Doctor Registration Number"
+      }
+    },
+    "type": "object",
+    "required": [
+      "doctor_registration_number"
+    ],
+    "title": "ConsultationSelectionRequest"
+  },
+  "ConsultationSelectionResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "patient_uid": {
+        "type": "string",
+        "title": "Patient Uid"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "doctor_registration_number": {
+        "type": "string",
+        "title": "Doctor Registration Number"
+      },
+      "doctor_name": {
+        "type": "string",
+        "title": "Doctor Name"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Updated At"
+      },
+      "chat_enabled": {
+        "type": "boolean",
+        "title": "Chat Enabled",
+        "default": false
+      },
+      "call_room_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Id"
+      },
+      "call_room_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Url"
+      },
+      "prescription_available": {
+        "type": "boolean",
+        "title": "Prescription Available",
+        "default": false
+      },
+      "prescription_created_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prescription Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "patient_uid",
+      "patient_name",
+      "patient_email",
+      "doctor_registration_number",
+      "doctor_name",
+      "status",
+      "created_at"
+    ],
+    "title": "ConsultationSelectionResponse"
+  },
+  "ConsultationStatusUpdateResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "updated_at": {
+        "type": "string",
+        "title": "Updated At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "status",
+      "updated_at"
+    ],
+    "title": "ConsultationStatusUpdateResponse"
+  },
+  "ConsultationSummary": {
+    "properties": {
+      "consultation_request_id": {
+        "type": "string",
+        "title": "Consultation Request Id"
+      },
+      "patient_uid": {
+        "type": "string",
+        "title": "Patient Uid"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "doctor_registration_number": {
+        "type": "string",
+        "title": "Doctor Registration Number"
+      },
+      "doctor_name": {
+        "type": "string",
+        "title": "Doctor Name"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Updated At"
+      },
+      "chat_enabled": {
+        "type": "boolean",
+        "title": "Chat Enabled",
+        "default": false
+      },
+      "call_room_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Id"
+      },
+      "call_room_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Url"
+      },
+      "prescription_available": {
+        "type": "boolean",
+        "title": "Prescription Available",
+        "default": false
+      },
+      "prescription_created_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prescription Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "consultation_request_id",
+      "patient_uid",
+      "patient_name",
+      "patient_email",
+      "doctor_registration_number",
+      "doctor_name",
+      "status",
+      "created_at"
+    ],
+    "title": "ConsultationSummary"
+  },
+  "CrowdfundingResource": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "title": {
+        "type": "string",
+        "title": "Title"
+      },
+      "description": {
+        "type": "string",
+        "title": "Description"
+      },
+      "url": {
+        "type": "string",
+        "title": "Url"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "title",
+      "description",
+      "url"
+    ],
+    "title": "CrowdfundingResource"
+  },
+  "CrowdfundingResourceListResponse": {
+    "properties": {
+      "resources": {
+        "items": {
+          "$ref": "#/components/schemas/CrowdfundingResource"
+        },
+        "type": "array",
+        "title": "Resources"
+      }
+    },
+    "type": "object",
+    "required": [
+      "resources"
+    ],
+    "title": "CrowdfundingResourceListResponse"
+  },
+  "DevSeedResponse": {
+    "properties": {
+      "institution_registration_id": {
+        "type": "string",
+        "title": "Institution Registration Id"
+      },
+      "institution_password": {
+        "type": "string",
+        "title": "Institution Password"
+      },
+      "worker_id": {
+        "type": "string",
+        "title": "Worker Id"
+      },
+      "worker_password": {
+        "type": "string",
+        "title": "Worker Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "institution_registration_id",
+      "institution_password",
+      "worker_id",
+      "worker_password"
+    ],
+    "title": "DevSeedResponse"
+  },
+  "DoctorCampaignCreateRequest": {
+    "properties": {
+      "patient_name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Patient Name"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_location": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Patient Location"
+      },
+      "condition": {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 2,
+        "title": "Condition"
+      },
+      "category": {
+        "type": "string",
+        "pattern": "^(emergency|surgery|chronic_care|maternal|pediatric)$",
+        "title": "Category"
+      },
+      "story": {
+        "type": "string",
+        "maxLength": 5000,
+        "minLength": 20,
+        "title": "Story"
+      },
+      "goal_amount": {
+        "type": "integer",
+        "minimum": 100.0,
+        "title": "Goal Amount",
+        "description": "Goal in paise"
+      },
+      "deadline_days": {
+        "type": "integer",
+        "maximum": 180.0,
+        "minimum": 7.0,
+        "title": "Deadline Days"
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url"
+      },
+      "documents": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Documents"
+      },
+      "patient_uid": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 160
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Uid"
+      },
+      "doctor_note": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Doctor Note"
+      }
+    },
+    "type": "object",
+    "required": [
+      "patient_name",
+      "patient_location",
+      "condition",
+      "category",
+      "story",
+      "goal_amount",
+      "deadline_days"
+    ],
+    "title": "DoctorCampaignCreateRequest"
+  },
+  "DoctorConsultationRequestDetail": {
+    "properties": {
+      "consultation_request_id": {
+        "type": "string",
+        "title": "Consultation Request Id"
+      },
+      "patient_uid": {
+        "type": "string",
+        "title": "Patient Uid"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_photo_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Photo Url"
+      },
+      "doctor_registration_number": {
+        "type": "string",
+        "title": "Doctor Registration Number"
+      },
+      "doctor_name": {
+        "type": "string",
+        "title": "Doctor Name"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Updated At"
+      },
+      "chat_enabled": {
+        "type": "boolean",
+        "title": "Chat Enabled",
+        "default": false
+      },
+      "call_room_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Id"
+      },
+      "call_room_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Url"
+      },
+      "prescription_available": {
+        "type": "boolean",
+        "title": "Prescription Available",
+        "default": false
+      },
+      "prescription_created_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prescription Created At"
+      },
+      "highest_triage": {
+        "type": "string",
+        "title": "Highest Triage"
+      },
+      "latest_log_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Latest Log At"
+      },
+      "timeframe_days": {
+        "type": "integer",
+        "title": "Timeframe Days"
+      },
+      "summary_text": {
+        "type": "string",
+        "title": "Summary Text"
+      },
+      "summary_source": {
+        "type": "string",
+        "enum": [
+          "huggingface",
+          "fallback"
+        ],
+        "title": "Summary Source"
+      },
+      "summary_model": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Summary Model"
+      },
+      "triage_metrics": {
+        "$ref": "#/components/schemas/TriageMetrics"
+      },
+      "recent_entries": {
+        "items": {
+          "$ref": "#/components/schemas/DoctorTimelineEntry"
+        },
+        "type": "array",
+        "title": "Recent Entries"
+      }
+    },
+    "type": "object",
+    "required": [
+      "consultation_request_id",
+      "patient_uid",
+      "patient_name",
+      "patient_email",
+      "doctor_registration_number",
+      "doctor_name",
+      "status",
+      "created_at",
+      "highest_triage",
+      "timeframe_days",
+      "summary_text",
+      "summary_source",
+      "triage_metrics",
+      "recent_entries"
+    ],
+    "title": "DoctorConsultationRequestDetail"
+  },
+  "DoctorConsultationRequestItem": {
+    "properties": {
+      "consultation_request_id": {
+        "type": "string",
+        "title": "Consultation Request Id"
+      },
+      "patient_uid": {
+        "type": "string",
+        "title": "Patient Uid"
+      },
+      "patient_name": {
+        "type": "string",
+        "title": "Patient Name"
+      },
+      "patient_email": {
+        "type": "string",
+        "title": "Patient Email"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "doctor_registration_number": {
+        "type": "string",
+        "title": "Doctor Registration Number"
+      },
+      "doctor_name": {
+        "type": "string",
+        "title": "Doctor Name"
+      },
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Updated At"
+      },
+      "chat_enabled": {
+        "type": "boolean",
+        "title": "Chat Enabled",
+        "default": false
+      },
+      "call_room_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Id"
+      },
+      "call_room_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Call Room Url"
+      },
+      "prescription_available": {
+        "type": "boolean",
+        "title": "Prescription Available",
+        "default": false
+      },
+      "prescription_created_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Prescription Created At"
+      },
+      "highest_triage": {
+        "type": "string",
+        "title": "Highest Triage"
+      },
+      "latest_log_at": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Latest Log At"
+      },
+      "summary_text": {
+        "type": "string",
+        "title": "Summary Text"
+      },
+      "summary_source": {
+        "type": "string",
+        "enum": [
+          "huggingface",
+          "fallback"
+        ],
+        "title": "Summary Source"
+      },
+      "summary_model": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Summary Model"
+      }
+    },
+    "type": "object",
+    "required": [
+      "consultation_request_id",
+      "patient_uid",
+      "patient_name",
+      "patient_email",
+      "doctor_registration_number",
+      "doctor_name",
+      "status",
+      "created_at",
+      "highest_triage",
+      "summary_text",
+      "summary_source"
+    ],
+    "title": "DoctorConsultationRequestItem"
+  },
+  "DoctorConsultationRequestsResponse": {
+    "properties": {
+      "generated_at": {
+        "type": "string",
+        "title": "Generated At"
+      },
+      "time_filter": {
+        "type": "string",
+        "title": "Time Filter"
+      },
+      "triage_filter": {
+        "type": "string",
+        "title": "Triage Filter"
+      },
+      "status_filter": {
+        "type": "string",
+        "title": "Status Filter"
+      },
+      "requests": {
+        "items": {
+          "$ref": "#/components/schemas/DoctorConsultationRequestItem"
+        },
+        "type": "array",
+        "title": "Requests"
+      }
+    },
+    "type": "object",
+    "required": [
+      "generated_at",
+      "time_filter",
+      "triage_filter",
+      "status_filter",
+      "requests"
+    ],
+    "title": "DoctorConsultationRequestsResponse"
+  },
+  "DoctorDirectoryEntry": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "name": {
+        "type": "string",
+        "title": "Name"
+      },
+      "registration_number": {
+        "type": "string",
+        "title": "Registration Number"
+      },
+      "role": {
+        "type": "string",
+        "title": "Role"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "specialty": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Specialty"
+      },
+      "bio": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Bio"
+      },
+      "location": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Location"
+      },
+      "availability_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Availability Note"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "name",
+      "registration_number",
+      "role",
+      "created_at"
+    ],
+    "title": "DoctorDirectoryEntry"
+  },
+  "DoctorDirectoryResponse": {
+    "properties": {
+      "doctors": {
+        "items": {
+          "$ref": "#/components/schemas/DoctorDirectoryEntry"
+        },
+        "type": "array",
+        "title": "Doctors"
+      }
+    },
+    "type": "object",
+    "required": [
+      "doctors"
+    ],
+    "title": "DoctorDirectoryResponse"
+  },
+  "DoctorLoginRequest": {
+    "properties": {
+      "registration_number": {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 3,
+        "title": "Registration Number"
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "registration_number",
+      "password"
+    ],
+    "title": "DoctorLoginRequest"
+  },
+  "DoctorPatientOverview": {
+    "properties": {
+      "uid": {
+        "type": "string",
+        "title": "Uid"
+      },
+      "name": {
+        "type": "string",
+        "title": "Name"
+      },
+      "email": {
+        "type": "string",
+        "title": "Email"
+      },
+      "photo_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Photo Url"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "timeframe_days": {
+        "type": "integer",
+        "title": "Timeframe Days"
+      },
+      "summary_text": {
+        "type": "string",
+        "title": "Summary Text"
+      },
+      "summary_source": {
+        "type": "string",
+        "enum": [
+          "huggingface",
+          "fallback"
+        ],
+        "title": "Summary Source"
+      },
+      "summary_model": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Summary Model"
+      },
+      "highest_triage": {
+        "type": "string",
+        "title": "Highest Triage"
+      },
+      "last_entry_at": {
+        "type": "string",
+        "title": "Last Entry At"
+      },
+      "recent_entries": {
+        "items": {
+          "$ref": "#/components/schemas/DoctorTimelineEntry"
+        },
+        "type": "array",
+        "title": "Recent Entries"
+      }
+    },
+    "type": "object",
+    "required": [
+      "uid",
+      "name",
+      "email",
+      "created_at",
+      "timeframe_days",
+      "summary_text",
+      "summary_source",
+      "highest_triage",
+      "last_entry_at",
+      "recent_entries"
+    ],
+    "title": "DoctorPatientOverview"
+  },
+  "DoctorPatientOverviewResponse": {
+    "properties": {
+      "generated_at": {
+        "type": "string",
+        "title": "Generated At"
+      },
+      "timeframe_days": {
+        "type": "integer",
+        "title": "Timeframe Days"
+      },
+      "patients": {
+        "items": {
+          "$ref": "#/components/schemas/DoctorPatientOverview"
+        },
+        "type": "array",
+        "title": "Patients"
+      }
+    },
+    "type": "object",
+    "required": [
+      "generated_at",
+      "timeframe_days",
+      "patients"
+    ],
+    "title": "DoctorPatientOverviewResponse"
+  },
+  "DoctorProfile": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "name": {
+        "type": "string",
+        "title": "Name"
+      },
+      "registration_number": {
+        "type": "string",
+        "title": "Registration Number"
+      },
+      "role": {
+        "type": "string",
+        "title": "Role"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "specialty": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Specialty"
+      },
+      "bio": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Bio"
+      },
+      "location": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Location"
+      },
+      "availability_note": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Availability Note"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "name",
+      "registration_number",
+      "role",
+      "created_at"
+    ],
+    "title": "DoctorProfile"
+  },
+  "DoctorProfileUpdateRequest": {
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Name"
+      },
+      "specialty": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 120
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Specialty"
+      },
+      "bio": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 1000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Bio"
+      },
+      "location": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 160
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Location"
+      },
+      "availability_note": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 160
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Availability Note"
+      }
+    },
+    "type": "object",
+    "required": [
+      "name"
+    ],
+    "title": "DoctorProfileUpdateRequest"
+  },
+  "DoctorRegisterRequest": {
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Name"
+      },
+      "registration_number": {
+        "type": "string",
+        "maxLength": 40,
+        "minLength": 3,
+        "title": "Registration Number"
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Password"
+      },
+      "confirm_password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Confirm Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "name",
+      "registration_number",
+      "password",
+      "confirm_password"
+    ],
+    "title": "DoctorRegisterRequest"
+  },
+  "DoctorTimelineEntry": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "language": {
+        "type": "string",
+        "title": "Language"
+      },
+      "input_mode": {
+        "type": "string",
+        "title": "Input Mode"
+      },
+      "raw_transcript": {
+        "type": "string",
+        "title": "Raw Transcript"
+      },
+      "structured_summary": {
+        "$ref": "#/components/schemas/StructuredSymptomSummary"
+      },
+      "triage": {
+        "$ref": "#/components/schemas/TriageAssessment"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "language",
+      "input_mode",
+      "raw_transcript",
+      "structured_summary",
+      "triage",
+      "created_at"
+    ],
+    "title": "DoctorTimelineEntry"
+  },
+  "DonationCreateRequest": {
+    "properties": {
+      "amount": {
+        "type": "integer",
+        "minimum": 100.0,
+        "title": "Amount",
+        "description": "Amount in paise"
+      },
+      "donor_name": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 120
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Donor Name"
+      },
+      "message": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 500
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Message"
+      }
+    },
+    "type": "object",
+    "required": [
+      "amount"
+    ],
+    "title": "DonationCreateRequest"
+  },
+  "DonationCreateResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "campaign_id": {
+        "type": "string",
+        "title": "Campaign Id"
+      },
+      "donor_name": {
+        "type": "string",
+        "title": "Donor Name"
+      },
+      "amount": {
+        "type": "integer",
+        "title": "Amount"
+      },
+      "message": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Message"
+      },
+      "is_demo": {
+        "type": "boolean",
+        "title": "Is Demo"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "new_raised_amount": {
+        "type": "integer",
+        "title": "New Raised Amount"
+      },
+      "new_donor_count": {
+        "type": "integer",
+        "title": "New Donor Count"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "campaign_id",
+      "donor_name",
+      "amount",
+      "message",
+      "is_demo",
+      "created_at",
+      "new_raised_amount",
+      "new_donor_count"
+    ],
+    "title": "DonationCreateResponse"
+  },
+  "HTTPValidationError": {
+    "properties": {
+      "detail": {
+        "items": {
+          "$ref": "#/components/schemas/ValidationError"
+        },
+        "type": "array",
+        "title": "Detail"
+      }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+  },
+  "HealthCheck": {
+    "properties": {
+      "status": {
+        "type": "string",
+        "title": "Status"
+      },
+      "message": {
+        "type": "string",
+        "title": "Message"
+      }
+    },
+    "type": "object",
+    "required": [
+      "status",
+      "message"
+    ],
+    "title": "HealthCheck"
+  },
+  "InstitutionLoginRequest": {
+    "properties": {
+      "registration_id": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 3,
+        "title": "Registration Id"
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "registration_id",
+      "password"
+    ],
+    "title": "InstitutionLoginRequest"
+  },
+  "InstitutionProfile": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "organization_name": {
+        "type": "string",
+        "title": "Organization Name"
+      },
+      "registration_id": {
+        "type": "string",
+        "title": "Registration Id"
+      },
+      "location": {
+        "type": "string",
+        "title": "Location"
+      },
+      "role": {
+        "type": "string",
+        "title": "Role"
+      },
+      "verification_status": {
+        "type": "string",
+        "title": "Verification Status"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "organization_name",
+      "registration_id",
+      "location",
+      "role",
+      "verification_status",
+      "created_at"
+    ],
+    "title": "InstitutionProfile"
+  },
+  "InstitutionRegisterRequest": {
+    "properties": {
+      "organization_name": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Organization Name"
+      },
+      "registration_id": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 3,
+        "title": "Registration Id"
+      },
+      "location": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Location"
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Password"
+      },
+      "confirm_password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Confirm Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "organization_name",
+      "registration_id",
+      "location",
+      "password",
+      "confirm_password"
+    ],
+    "title": "InstitutionRegisterRequest"
+  },
+  "PatientChatMessage": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "role": {
+        "type": "string",
+        "enum": [
+          "user",
+          "assistant"
+        ],
+        "title": "Role"
+      },
+      "content": {
+        "type": "string",
+        "title": "Content"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "in_medical_scope": {
+        "type": "boolean",
+        "title": "In Medical Scope",
+        "default": true
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "role",
+      "content",
+      "created_at"
+    ],
+    "title": "PatientChatMessage"
+  },
+  "PatientChatRequest": {
+    "properties": {
+      "session_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Session Id"
+      },
+      "language": {
+        "type": "string",
+        "maxLength": 20,
+        "minLength": 2,
+        "title": "Language"
+      },
+      "message": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 1,
+        "title": "Message"
+      },
+      "consent": {
+        "$ref": "#/components/schemas/ConsentPayload"
+      }
+    },
+    "type": "object",
+    "required": [
+      "language",
+      "message",
+      "consent"
+    ],
+    "title": "PatientChatRequest"
+  },
+  "PatientChatResponse": {
+    "properties": {
+      "session_id": {
+        "type": "string",
+        "title": "Session Id"
+      },
+      "session_created_at": {
+        "type": "string",
+        "title": "Session Created At"
+      },
+      "session_updated_at": {
+        "type": "string",
+        "title": "Session Updated At"
+      },
+      "reply": {
+        "$ref": "#/components/schemas/PatientChatMessage"
+      },
+      "extracted_symptom_entry": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/SymptomIntakeResponse"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "type": "object",
+    "required": [
+      "session_id",
+      "session_created_at",
+      "session_updated_at",
+      "reply"
+    ],
+    "title": "PatientChatResponse"
+  },
+  "PatientChatSessionDetail": {
+    "properties": {
+      "session_id": {
+        "type": "string",
+        "title": "Session Id"
+      },
+      "language": {
+        "type": "string",
+        "title": "Language"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "type": "string",
+        "title": "Updated At"
+      },
+      "messages": {
+        "items": {
+          "$ref": "#/components/schemas/PatientChatMessage"
+        },
+        "type": "array",
+        "title": "Messages"
+      }
+    },
+    "type": "object",
+    "required": [
+      "session_id",
+      "language",
+      "created_at",
+      "updated_at",
+      "messages"
+    ],
+    "title": "PatientChatSessionDetail"
+  },
+  "PatientChatSessionListResponse": {
+    "properties": {
+      "sessions": {
+        "items": {
+          "$ref": "#/components/schemas/PatientChatSessionSummary"
+        },
+        "type": "array",
+        "title": "Sessions"
+      }
+    },
+    "type": "object",
+    "required": [
+      "sessions"
+    ],
+    "title": "PatientChatSessionListResponse"
+  },
+  "PatientChatSessionSummary": {
+    "properties": {
+      "session_id": {
+        "type": "string",
+        "title": "Session Id"
+      },
+      "language": {
+        "type": "string",
+        "title": "Language"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "type": "string",
+        "title": "Updated At"
+      },
+      "last_message_preview": {
+        "type": "string",
+        "title": "Last Message Preview"
+      },
+      "message_count": {
+        "type": "integer",
+        "title": "Message Count"
+      }
+    },
+    "type": "object",
+    "required": [
+      "session_id",
+      "language",
+      "created_at",
+      "updated_at",
+      "last_message_preview",
+      "message_count"
+    ],
+    "title": "PatientChatSessionSummary"
+  },
+  "PatientConsultationListResponse": {
+    "properties": {
+      "consultations": {
+        "items": {
+          "$ref": "#/components/schemas/ConsultationSummary"
+        },
+        "type": "array",
+        "title": "Consultations"
+      }
+    },
+    "type": "object",
+    "required": [
+      "consultations"
+    ],
+    "title": "PatientConsultationListResponse"
+  },
+  "PatientProfile": {
+    "properties": {
+      "uid": {
+        "type": "string",
+        "title": "Uid"
+      },
+      "name": {
+        "type": "string",
+        "title": "Name"
+      },
+      "email": {
+        "type": "string",
+        "title": "Email"
+      },
+      "role": {
+        "type": "string",
+        "title": "Role"
+      },
+      "photo_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Photo Url"
+      },
+      "age": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Age"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "uid",
+      "name",
+      "email",
+      "role",
+      "created_at"
+    ],
+    "title": "PatientProfile"
+  },
+  "PatientProfileUpdateRequest": {
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Name"
+      },
+      "age": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Age"
+      }
+    },
+    "type": "object",
+    "required": [
+      "name"
+    ],
+    "title": "PatientProfileUpdateRequest"
+  },
+  "StructuredSymptomSummary": {
+    "properties": {
+      "symptoms": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Symptoms"
+      },
+      "duration": {
+        "type": "string",
+        "title": "Duration"
+      },
+      "severity": {
+        "type": "string",
+        "title": "Severity"
+      },
+      "notes": {
+        "type": "string",
+        "title": "Notes"
+      }
+    },
+    "type": "object",
+    "required": [
+      "symptoms",
+      "duration",
+      "severity",
+      "notes"
+    ],
+    "title": "StructuredSymptomSummary"
+  },
+  "SymptomIntakeRequest": {
+    "properties": {
+      "language": {
+        "type": "string",
+        "maxLength": 20,
+        "minLength": 2,
+        "title": "Language"
+      },
+      "input_mode": {
+        "type": "string",
+        "pattern": "^(voice|text)$",
+        "title": "Input Mode"
+      },
+      "raw_transcript": {
+        "type": "string",
+        "maxLength": 2000,
+        "minLength": 1,
+        "title": "Raw Transcript"
+      },
+      "consent": {
+        "$ref": "#/components/schemas/ConsentPayload"
+      }
+    },
+    "type": "object",
+    "required": [
+      "language",
+      "input_mode",
+      "raw_transcript",
+      "consent"
+    ],
+    "title": "SymptomIntakeRequest"
+  },
+  "SymptomIntakeResponse": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "language": {
+        "type": "string",
+        "title": "Language"
+      },
+      "input_mode": {
+        "type": "string",
+        "title": "Input Mode"
+      },
+      "raw_transcript": {
+        "type": "string",
+        "title": "Raw Transcript"
+      },
+      "structured_summary": {
+        "$ref": "#/components/schemas/StructuredSymptomSummary"
+      },
+      "triage": {
+        "$ref": "#/components/schemas/TriageAssessment"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "language",
+      "input_mode",
+      "raw_transcript",
+      "structured_summary",
+      "triage",
+      "created_at"
+    ],
+    "title": "SymptomIntakeResponse"
+  },
+  "TriageAssessment": {
+    "properties": {
+      "level": {
+        "type": "string",
+        "title": "Level"
+      },
+      "explanation": {
+        "type": "string",
+        "title": "Explanation"
+      }
+    },
+    "type": "object",
+    "required": [
+      "level",
+      "explanation"
+    ],
+    "title": "TriageAssessment"
+  },
+  "TriageMetrics": {
+    "properties": {
+      "high_count": {
+        "type": "integer",
+        "title": "High Count"
+      },
+      "medium_count": {
+        "type": "integer",
+        "title": "Medium Count"
+      },
+      "low_count": {
+        "type": "integer",
+        "title": "Low Count"
+      },
+      "total_entries": {
+        "type": "integer",
+        "title": "Total Entries"
+      },
+      "symptom_frequency": {
+        "additionalProperties": {
+          "type": "integer"
+        },
+        "type": "object",
+        "title": "Symptom Frequency"
+      }
+    },
+    "type": "object",
+    "required": [
+      "high_count",
+      "medium_count",
+      "low_count",
+      "total_entries",
+      "symptom_frequency"
+    ],
+    "title": "TriageMetrics"
+  },
+  "ValidationError": {
+    "properties": {
+      "loc": {
+        "items": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ]
+        },
+        "type": "array",
+        "title": "Location"
+      },
+      "msg": {
+        "type": "string",
+        "title": "Message"
+      },
+      "type": {
+        "type": "string",
+        "title": "Error Type"
+      }
+    },
+    "type": "object",
+    "required": [
+      "loc",
+      "msg",
+      "type"
+    ],
+    "title": "ValidationError"
+  },
+  "WorkerCampaignCreateRequest": {
+    "properties": {
+      "patient_name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Patient Name"
+      },
+      "patient_age": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Age"
+      },
+      "patient_location": {
+        "type": "string",
+        "maxLength": 160,
+        "minLength": 2,
+        "title": "Patient Location"
+      },
+      "condition": {
+        "type": "string",
+        "maxLength": 200,
+        "minLength": 2,
+        "title": "Condition"
+      },
+      "category": {
+        "type": "string",
+        "pattern": "^(emergency|surgery|chronic_care|maternal|pediatric)$",
+        "title": "Category"
+      },
+      "story": {
+        "type": "string",
+        "maxLength": 5000,
+        "minLength": 20,
+        "title": "Story"
+      },
+      "goal_amount": {
+        "type": "integer",
+        "minimum": 100.0,
+        "title": "Goal Amount",
+        "description": "Goal in paise"
+      },
+      "deadline_days": {
+        "type": "integer",
+        "maximum": 180.0,
+        "minimum": 7.0,
+        "title": "Deadline Days"
+      },
+      "image_url": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Image Url"
+      },
+      "documents": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array",
+        "title": "Documents"
+      },
+      "patient_identifier": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 160
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Patient Identifier"
+      }
+    },
+    "type": "object",
+    "required": [
+      "patient_name",
+      "patient_location",
+      "condition",
+      "category",
+      "story",
+      "goal_amount",
+      "deadline_days"
+    ],
+    "title": "WorkerCampaignCreateRequest"
+  },
+  "WorkerLoginRequest": {
+    "properties": {
+      "institution_registration_id": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 3,
+        "title": "Institution Registration Id"
+      },
+      "worker_id": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 3,
+        "title": "Worker Id"
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "institution_registration_id",
+      "worker_id",
+      "password"
+    ],
+    "title": "WorkerLoginRequest"
+  },
+  "WorkerProfile": {
+    "properties": {
+      "id": {
+        "type": "string",
+        "title": "Id"
+      },
+      "worker_name": {
+        "type": "string",
+        "title": "Worker Name"
+      },
+      "worker_id": {
+        "type": "string",
+        "title": "Worker Id"
+      },
+      "institution_id": {
+        "type": "string",
+        "title": "Institution Id"
+      },
+      "institution_registration_id": {
+        "type": "string",
+        "title": "Institution Registration Id"
+      },
+      "role": {
+        "type": "string",
+        "title": "Role"
+      },
+      "created_at": {
+        "type": "string",
+        "title": "Created At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "id",
+      "worker_name",
+      "worker_id",
+      "institution_id",
+      "institution_registration_id",
+      "role",
+      "created_at"
+    ],
+    "title": "WorkerProfile"
+  },
+  "WorkerRegisterRequest": {
+    "properties": {
+      "institution_registration_id": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 3,
+        "title": "Institution Registration Id"
+      },
+      "worker_name": {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2,
+        "title": "Worker Name"
+      },
+      "worker_id": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 3,
+        "title": "Worker Id"
+      },
+      "password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Password"
+      },
+      "confirm_password": {
+        "type": "string",
+        "maxLength": 128,
+        "minLength": 8,
+        "title": "Confirm Password"
+      }
+    },
+    "type": "object",
+    "required": [
+      "institution_registration_id",
+      "worker_name",
+      "worker_id",
+      "password",
+      "confirm_password"
+    ],
+    "title": "WorkerRegisterRequest"
+  }
+}
